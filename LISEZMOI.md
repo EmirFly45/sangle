@@ -17,6 +17,9 @@ Pendant une séance, une voix annonce chaque exercice, lit les consignes de post
 ## Effet sur ma glycémie
 Onglet Suivi : compare la glycémie avant (checklist) et après (bilan) chaque séance, ainsi que pour le tapis et le rameur (onglet Salle travail). Classement par activité (médiane pour 10 min) et estimation par exercice après 8 séances complètes. Les mesures avec resucrage ou repas/bolus dans les 2 h sont exclues des moyennes. Observation uniquement : aucun conseil de dose.
 
+## Effort, glycémie et forme
+Onglet Suivi : relie la forme du jour (notée dans la checklist, ou pour le tapis et le rameur), l'effort ressenti de 1 à 10 (noté dans le bilan) et la variation de glycémie. Graphique des 8 dernières semaines, constats automatiques à partir de 3 activités par groupe (effort et glycémie, fatigue et glycémie, fatigue et effort ressenti, glycémie de départ, progression sur une même séance, variantes simples). Observation uniquement : aucun conseil de dose.
+
 ## Tester sur l'ordinateur
 ```
 python -m http.server 8765 --bind 127.0.0.1
