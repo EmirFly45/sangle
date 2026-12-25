@@ -20,6 +20,9 @@ Onglet Suivi : compare la glycémie avant (checklist) et après (bilan) chaque s
 ## Effort, glycémie et forme
 Onglet Suivi : relie la forme du jour (notée dans la checklist, ou pour le tapis et le rameur), l'effort ressenti de 1 à 10 (noté dans le bilan) et la variation de glycémie. Graphique des 8 dernières semaines, constats automatiques à partir de 3 activités par groupe (effort et glycémie, fatigue et glycémie, fatigue et effort ressenti, glycémie de départ, progression sur une même séance, variantes simples). Observation uniquement : aucun conseil de dose.
 
+## Glycémie Dexcom et entraînements Apple Watch
+Onglet Suivi : import local de la courbe du capteur (via un Raccourci iOS qui lit Apple Santé, ou un export CSV de Dexcom Clarity) et des entraînements de la montre (marche, vélo, course, rameur). L'app retrouve seule la glycémie avant, à la fin et 2 h après chaque activité, montre la courbe de 30 min avant à 2 h après, et signale une hypo (< 70 mg/dL) dans les 12 h. Les marches et sorties vélo sont ajoutées aux analyses. Dexcom écrit dans Apple Santé avec environ 3 h de retard. Les 4 derniers mois sont conservés, dans le téléphone uniquement.
+
 ## Tester sur l'ordinateur
 ```
 python -m http.server 8765 --bind 127.0.0.1

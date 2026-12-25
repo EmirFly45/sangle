@@ -125,6 +125,8 @@ th{color:var(--muted);font-weight:600}
 .gbar i.down{background:var(--accent)}
 .gbar i.up{background:var(--warn)}
 .gdown{color:var(--accent);font-weight:600}
+.spark{display:block;width:100%;height:56px;margin-top:8px;background:#0c0f13;border-radius:8px}
+.spark-cap{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin-top:2px}
 .chips.scale{gap:4px;flex-wrap:nowrap}
 .chips.scale .chip{flex:1;min-width:0;padding:6px 0;border-radius:10px}
 .scale-cap{display:flex;justify-content:space-between;font-size:.78rem;margin:4px 0 0}
@@ -216,7 +218,7 @@ const MGDL_PER_MMOL = 18.016;
 /* ---------- État & stockage ---------- */
 const defaultState = () => ({
   settings: { unit: 'mgdl', disclaimerAccepted: false, easier: {}, sound: true, vibrate: true, voice: true, mix: true },
-  sessions: [], gym: [], rower: [], health: []
+  sessions: [], gym: [], rower: [], health: [], cgm: [], workouts: []
 });
 let S = load();
 function load() {
@@ -584,21 +586,8 @@ function exerciseSeconds(items, done, easySet) {
   });
   return out;
 }
-// toutes les activités avec glycémie avant ET après
-function glucosePairs() {
-  const rows = [];
-  S.sessions.forEach(s => {
-    const s0 = sessById(s.sessionId);
-    if (!s0 || !s.pre || !s.post || !validG(s.pre.glucose) || !validG(s.post.glucose)) return;
-    rows.push({ kind: 'S' + s.sessionId, label: 'Séance ' + s0.name, date: s.date, min: Math.max(1, (s.durationSec || 0) / 60),
-      before: s.pre.glucose, after: s.post.glucose, sugar: !!(s.post.sugar || s.post.carbs), meal: s.pre.meal === 'oui', trend: s.pre.trend,
-      exSec: s.exSec || exerciseSeconds(s0.items, s.completed ? s0.items.length : (s.exercisesDone || 0), s.easierUsed || []) });
-  });
-  S.gym.forEach(g => { if (validG(g.gBefore) && validG(g.gAfter)) rows.push({ kind: 'TAPIS', label: 'Tapis incliné (salle)', date: g.date, min: g.duration || 1, before: g.gBefore, after: g.gAfter, sugar: !!g.carbs, meal: g.meal === 'oui' }); });
-  S.rower.forEach(r => { if (validG(r.gBefore) && validG(r.gAfter)) rows.push({ kind: 'RAMEUR', label: 'Rameur (sortie libre)', date: r.date, min: r.duration || 1, before: r.gBefore, after: r.gAfter, sugar: !!r.carbs, meal: r.meal === 'oui' }); });
-  rows.forEach(r => { r.delta = r.after - r.before; r.per10 = r.delta / r.min * 10; r.clean = !r.sugar && !r.meal; });
-  return rows.sort((a, b) => b.date.localeCompare(a.date));
-}
+// toutes les activités avec glycémie avant ET après (saisie ou capteur)
+function glucosePairs() { return allActivities().filter(r => isFinite(r.delta)).sort((a, b) => b.date.localeCompare(a.date)); }
 const median = a => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 // variation exprimée dans l'unité choisie, avec signe
 function fmtDelta(mgdl) {
@@ -626,6 +615,193 @@ function exerciseEffects(rows) {
   const eff = ids.map((id, i) => ({ id, name: EX[id].name, per10: Math.abs(A[i][i]) < 1e-9 ? NaN : b[i] / A[i][i], n: data.filter(r => r.exSec[id] > 0).length }));
   return { ready: true, n: data.length, eff: eff.filter(e => isFinite(e.per10)).sort((a, b) => a.per10 - b.per10) };
 }
+/* ---------- Capteur (Dexcom via Apple Santé) et entraînements (Apple Watch) ----------
+   Import local (Raccourcis iOS ou export CSV Dexcom Clarity). Sert uniquement à retrouver
+   la glycémie avant, pendant et après chaque activité. Aucune donnée ne quitte le téléphone. */
+const WTYPES = { marche: 'Marche', velo: 'Vélo', course: 'Course', rameur: 'Rameur', autre: 'Autre activité' };
+const FR_MONTHS = { janv: 1, jan: 1, fevr: 2, fev: 2, feb: 2, mars: 3, mar: 3, avr: 4, apr: 4, mai: 5, may: 5, juin: 6, jun: 6, juil: 7, jul: 7, aout: 8, aug: 8, sept: 9, sep: 9, oct: 10, nov: 11, dec: 12 };
+function parseWhen(v) {
+  const s = String(v ?? '').trim(); if (!s) return NaN;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) { const t = Date.parse(s.replace(' ', 'T')); if (isFinite(t)) return t; }
+  let m = s.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})\D+(\d{1,2})[:h](\d{2})(?::(\d{2}))?/);
+  if (m) return new Date(+m[3] < 100 ? 2000 + +m[3] : +m[3], m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0)).getTime();
+  const low = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  m = low.match(/(\d{1,2})\s+([a-z]+)\.?\s+(\d{4})\D+(\d{1,2})[:h](\d{2})(?::(\d{2}))?/);
+  if (m) { const mo = FR_MONTHS[m[2].slice(0, 4)] || FR_MONTHS[m[2].slice(0, 3)]; if (mo) return new Date(+m[3], mo - 1, +m[1], +m[4], +m[5], +(m[6] || 0)).getTime(); }
+  const t = Date.parse(s); return isFinite(t) ? t : NaN;
+}
+function glucoseVal(v) {
+  const s = String(v ?? ''); let x = num(s);
+  if (!isFinite(x)) return NaN;
+  if (/mmol/i.test(s) || x < 35) x *= MGDL_PER_MMOL;
+  return x >= 20 && x <= 600 ? Math.round(x) : NaN;
+}
+function wType(s) {
+  const k = normKey(s);
+  return /velo|cycl|bik/.test(k) ? 'velo' : /rame|rowing|aviron/.test(k) ? 'rameur' : /course|run|jog/.test(k) ? 'course' : /march|walk|randon|hik/.test(k) ? 'marche' : 'autre';
+}
+function distKm(v) {
+  const s = String(v ?? ''), x = num(s);
+  if (!isFinite(x) || x <= 0) return null;
+  if (/mi(les)?\b/i.test(s)) return x * 1.609;
+  if (/(^|[\d\s])m(\b|$)|mètre|metre|meter/i.test(s) && !/km/i.test(s)) return x / 1000;
+  return x > 200 ? x / 1000 : x;
+}
+function parseCgmInput(text) {
+  text = String(text || '').trim();
+  if (!text) throw new Error('Aucun contenu à analyser.');
+  const g = [], w = [];
+  const addW = (type, a, b, dist, kcal, dur) => {
+    const st = parseWhen(a); let en = parseWhen(b);
+    if (!isFinite(st)) return;
+    const d = num(dur); if (!isFinite(en) && isFinite(d)) en = st + d * 60000;
+    if (!isFinite(en) || en <= st || en - st > 12 * 3600e3) return;
+    const k = num(kcal);
+    w.push({ type: wType(type), label: String(type || '').trim().slice(0, 40), start: st, end: en, distKm: distKm(dist), kcal: isFinite(k) && k > 0 ? Math.round(k) : null });
+  };
+  let data = null; try { data = JSON.parse(text); } catch (e) { /* pas du JSON */ }
+  if (data && typeof data === 'object') {
+    const garr = data.glucose || data.glycemie || data.cgm || (Array.isArray(data) ? data : []);
+    (Array.isArray(garr) ? garr : []).forEach(o => {
+      if (!o || typeof o !== 'object') return;
+      const t = parseWhen(o.t ?? o.date ?? o.time ?? o.startDate ?? o.horodatage), v = glucoseVal(o.v ?? o.value ?? o.mgdl ?? o.glucose ?? o.valeur);
+      if (isFinite(t) && isFinite(v)) g.push([t, v]);
+    });
+    const warr = data.workouts || data.entrainements || [];
+    (Array.isArray(warr) ? warr : []).forEach(o => o && addW(o.type ?? o.activite ?? o.name, o.start ?? o.startDate ?? o.debut, o.end ?? o.endDate ?? o.fin, o.distance ?? o.distanceKm, o.kcal ?? o.energy ?? o.calories, o.duration ?? o.minutes));
+  } else {
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    // CSV avec en-tête (ex. export Dexcom Clarity ou LibreView)
+    let hdr = -1, ti = -1, gi = -1, sp = ',';
+    for (let i = 0; i < Math.min(lines.length, 30) && hdr < 0; i++) {
+      if (/^[GW]\s*;/i.test(lines[i])) break;
+      for (const c of ['\t', ';', ',']) {
+        const cols = lines[i].split(c).map(normKey); if (cols.length < 2) continue;
+        const a = cols.findIndex(k => /horodatage|timestamp|^date|heure|^time/.test(k)), b = cols.findIndex(k => /glucose|glycemie|egv|^valeur|^value/.test(k));
+        if (a >= 0 && b >= 0 && a !== b) { hdr = i; ti = a; gi = b; sp = c; break; }
+      }
+    }
+    if (hdr >= 0) lines.slice(hdr + 1).forEach(l => {
+      const c = l.split(sp).map(x => x.trim().replace(/^"|"$/g, ''));
+      const t = parseWhen(c[ti]), v = glucoseVal(c[gi]); if (isFinite(t) && isFinite(v)) g.push([t, v]);
+    });
+    else lines.forEach(l => {
+      const c = l.split(';').map(x => x.trim()), k = (c[0] || '').toUpperCase();
+      if (k === 'G' && c.length >= 3) { const t = parseWhen(c[1]), v = glucoseVal(c[2]); if (isFinite(t) && isFinite(v)) g.push([t, v]); }
+      else if (k === 'W' && c.length >= 4) addW(c[1], c[2], c[3], c[4], c[5]);
+    });
+  }
+  if (!g.length && !w.length) throw new Error('Rien de reconnu. Attendu : des lignes « G;date;glycémie » et « W;type;début;fin;distance;kcal » (Raccourci ci-dessous), ou un export CSV de Dexcom Clarity.');
+  g.sort((a, b) => a[0] - b[0]);
+  return { g, w };
+}
+function storeCgm(res) {
+  const map = new Map((S.cgm || []).map(p => [Math.round(p[0] / 60000), p]));
+  res.g.forEach(p => map.set(Math.round(p[0] / 60000), p));
+  const cutoff = Date.now() - 120 * 864e5;   // on garde 4 mois
+  S.cgm = [...map.values()].filter(p => p[0] >= cutoff).sort((a, b) => a[0] - b[0]);
+  const have = new Set((S.workouts || []).map(x => Math.round(x.start / 60000)));
+  let nw = 0;
+  res.w.forEach(x => { const k = Math.round(x.start / 60000); if (have.has(k)) return; have.add(k); S.workouts.push({ id: uid(), ...x, date: new Date(x.end).toISOString() }); nw++; });
+  return nw;
+}
+function cgmIdx(t) { const a = S.cgm || []; let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m][0] < t) lo = m + 1; else hi = m; } return lo; }
+function cgmAt(t, tolMin = 10) {
+  const a = S.cgm || []; if (!a.length) return NaN;
+  const i = cgmIdx(t); let best = null;
+  [i - 1, i].forEach(j => { if (a[j] && (!best || Math.abs(a[j][0] - t) < Math.abs(best[0] - t))) best = a[j]; });
+  return best && Math.abs(best[0] - t) <= tolMin * 60000 ? best[1] : NaN;
+}
+function cgmRange(t0, t1) { const a = S.cgm || [], out = []; for (let i = cgmIdx(t0); i < a.length && a[i][0] <= t1; i++) out.push(a[i]); return out; }
+// glycémie du capteur autour d'une activité : avant, fin, +2 h, plus bas dans les 2 h, hypo < 70 dans les 12 h
+function cgmAround(start, end) {
+  const post = cgmRange(end, end + 120 * 60000), night = cgmRange(end, end + 12 * 3600e3);
+  const hypo = night.find(p => p[1] < 70);
+  return { start, end, before: cgmAt(start), after: cgmAt(end), at2h: cgmAt(end + 120 * 60000, 15),
+    low2h: post.length ? Math.min(...post.map(p => p[1])) : NaN, hypoAt: hypo ? hypo[0] : null, hypoVal: hypo ? hypo[1] : null };
+}
+// fenêtre horaire de chaque activité de l'app, et entraînements de la montre non rattachés
+function activityWindows() {
+  const W = S.workouts || [], used = new Set(), win = new Map();
+  S.sessions.forEach(s => {
+    const e = Date.parse(s.date), st = e - (s.durationSec || 0) * 1000; win.set(s.id, [st, e]);
+    W.forEach(w => { if (w.start < e + 10 * 60000 && w.end > st - 10 * 60000) used.add(w.id); });
+  });
+  const match = (arr, types) => arr.forEach(x => {
+    const w = W.find(w => !used.has(w.id) && types.includes(w.type) && dayKey(new Date(w.start)) === x.day);
+    if (w) { used.add(w.id); win.set(x.id, [w.start, w.end]); }
+  });
+  match(S.gym, ['marche', 'course']); match(S.rower, ['rameur']);
+  return { win, free: W.filter(w => !used.has(w.id)) };
+}
+// toutes les activités (app + montre), avec effort, forme et glycémie (saisie, sinon capteur)
+function allActivities() {
+  const { win, free } = activityWindows(), out = [];
+  const add = (r, gb, ga, sugar, meal, w) => {
+    const c = w && (S.cgm || []).length ? cgmAround(w[0], w[1]) : null;
+    r.src = 'saisie';
+    if (c && !validG(gb) && validG(c.before)) { gb = c.before; r.src = 'capteur'; }
+    if (c && !validG(ga) && validG(c.after)) { ga = c.after; r.src = 'capteur'; }
+    r.cgm = c; r.sugar = !!sugar; r.meal = !!meal;
+    if (validG(gb) && validG(ga)) { r.before = gb; r.after = ga; r.delta = ga - gb; r.per10 = r.delta / r.min * 10; r.clean = !r.sugar && !r.meal; }
+    out.push(r);
+  };
+  S.sessions.forEach(s => {
+    const s0 = sessById(s.sessionId); if (!s0) return;
+    add({ kind: 'S' + s.sessionId, label: 'Séance ' + s0.name, date: s.date, min: Math.max(1, (s.durationSec || 0) / 60), effort: effortOf(s.post), form: (s.pre && s.pre.form) || null, easy: (s.easierUsed || []).length, trend: s.pre && s.pre.trend,
+      exSec: s.exSec || exerciseSeconds(s0.items, s.completed ? s0.items.length : (s.exercisesDone || 0), s.easierUsed || []) },
+      s.pre && s.pre.glucose, s.post && s.post.glucose, s.post && (s.post.sugar || s.post.carbs), s.pre && s.pre.meal === 'oui', win.get(s.id));
+  });
+  S.gym.forEach(g => add({ kind: 'TAPIS', label: 'Tapis incliné (salle)', date: g.date, min: g.duration || 1, effort: effortOf(g), form: g.form || null }, g.gBefore, g.gAfter, g.carbs, g.meal === 'oui', win.get(g.id)));
+  S.rower.forEach(r => add({ kind: 'RAMEUR', label: 'Rameur (sortie libre)', date: r.date, min: r.duration || 1, effort: effortOf(r), form: r.form || null }, r.gBefore, r.gAfter, r.carbs, r.meal === 'oui', win.get(r.id)));
+  free.forEach(w => add({ kind: 'W-' + w.type, label: WTYPES[w.type] + ' (montre)', date: new Date(w.end).toISOString(), min: Math.max(1, (w.end - w.start) / 60000), effort: null, form: null, watch: true, distKm: w.distKm }, null, null, false, false, [w.start, w.end]));
+  return out;
+}
+// petite courbe du capteur : 30 min avant → 2 h après, zone de l'activité en fond, seuil 70 en pointillé
+function cgmSpark(c) {
+  if (!c) return '';
+  const t0 = c.start - 30 * 60000, t1 = c.end + 120 * 60000, pts = cgmRange(t0, t1);
+  if (pts.length < 4) return '';
+  const W = 300, H = 56, lo = Math.min(60, ...pts.map(p => p[1])) - 5, hi = Math.max(...pts.map(p => p[1])) + 5;
+  const x = t => ((t - t0) / (t1 - t0) * W).toFixed(1), y = v => (H - (v - lo) / (hi - lo) * H).toFixed(1);
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + x(p[0]) + ' ' + y(p[1])).join('');
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Courbe du capteur, de 30 minutes avant à 2 heures après l’activité">
+    <rect x="${x(c.start)}" y="0" width="${Math.max(2, x(c.end) - x(c.start))}" height="${H}" fill="#1d3a36"/>
+    ${70 > lo && 70 < hi ? `<line x1="0" x2="${W}" y1="${y(70)}" y2="${y(70)}" stroke="var(--warn)" stroke-dasharray="4 4" stroke-width="1" vector-effect="non-scaling-stroke"/>` : ''}
+    <path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
+    <div class="spark-cap"><span>−30 min</span><span>activité</span><span>+2 h</span></div>`;
+}
+function cgmDetail(r) {
+  const c = r.cgm; if (!c) return '';
+  const bits = [];
+  if (isFinite(c.at2h)) bits.push('+2 h : ' + fmtG(c.at2h));
+  if (isFinite(c.low2h) && isFinite(c.after) && c.low2h < c.after - 5) bits.push('plus bas dans les 2 h : ' + fmtG(c.low2h));
+  return (bits.length ? `<br><span class="muted">Capteur · ${bits.join(' · ')}</span>` : '') +
+    (c.hypoAt ? `<br><span style="color:var(--warn)">⚠ Hypo (${fmtG(c.hypoVal)}) ${Math.round((c.hypoAt - c.end) / 3600e3 * 10) / 10 < 1 ? 'dans l’heure' : 'environ ' + fmtNum((c.hypoAt - c.end) / 3600e3, 0) + ' h'} après la fin</span>` : '') + cgmSpark(c);
+}
+
+let pendingCgm = null;
+function showCgmPreview(res) {
+  pendingCgm = res;
+  const g = res.g, cnt = {};
+  res.w.forEach(w => { cnt[w.type] = (cnt[w.type] || 0) + 1; });
+  const gmin = g.reduce((m, p) => Math.min(m, p[1]), Infinity), gmax = g.reduce((m, p) => Math.max(m, p[1]), -Infinity);
+  $('#c-preview').innerHTML = `
+    <h3 style="margin-top:14px">Aperçu avant enregistrement</h3>
+    <ul class="cues">
+      ${g.length ? `<li><strong>${fmtNum(g.length)}</strong> mesures de glycémie, du ${fmtDateTime(new Date(g[0][0]).toISOString())} au ${fmtDateTime(new Date(g[g.length - 1][0]).toISOString())} (de ${fmtG(gmin)} à ${fmtG(gmax)}).</li>` : '<li>Aucune mesure de glycémie.</li>'}
+      ${res.w.length ? `<li><strong>${res.w.length}</strong> entraînement(s) : ${Object.entries(cnt).map(([k, n]) => n + ' × ' + WTYPES[k].toLowerCase()).join(', ')}.</li>` : '<li>Aucun entraînement.</li>'}
+    </ul>
+    ${res.w.length ? `<ul class="hist">${res.w.slice(-5).reverse().map(w => `<li><div><strong>${WTYPES[w.type]}</strong>${w.label && wType(w.label) === 'autre' ? ' (' + esc(w.label) + ')' : ''} · ${fmtDateTime(new Date(w.start).toISOString())} · ${fmtNum((w.end - w.start) / 60000)} min${w.distKm ? ' · ' + fmtNum(w.distKm, 1) + ' km' : ''}</div></li>`).join('')}</ul>` : ''}
+    <p class="muted">Vérifiez. Rien n’est enregistré tant que vous ne confirmez pas. Les doublons sont ignorés.</p>
+    <div class="row"><button class="btn-primary" id="c-save">Enregistrer</button><button id="c-cancel">Annuler</button></div>`;
+  $('#c-save').addEventListener('click', () => {
+    const nw = storeCgm(pendingCgm); save(); pendingCgm = null;
+    toast(`Enregistré : ${fmtNum(res.g.length)} mesures${nw ? ' · ' + nw + ' entraînement(s)' : ''}.`); route(); location.hash = '#suivi';
+  });
+  $('#c-cancel').addEventListener('click', () => { pendingCgm = null; $('#c-preview').innerHTML = ''; });
+}
+
 /* ---------- Effort, glycémie et forme (analyse locale, purement descriptive) ---------- */
 const FORM_LABELS = ['', 'Épuisé', 'Fatigué', 'Moyen', 'En forme', 'Très en forme'];
 const effortOf = x => (x && x.effort > 0) ? x.effort : ({ facile: 3, correct: 6, difficile: 8 }[x && x.feel] || null);
@@ -639,22 +815,7 @@ function formChips(g) {
   return `<label>Forme du jour <small>(avant l’effort)</small></label>
     <div class="chips" data-group="${g}">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="chip" data-val="${n}" aria-pressed="false">${FORM_LABELS[n]}</button>`).join('')}</div>`;
 }
-// toutes les activités, avec effort, forme et glycémie quand elles existent
-function activityRecords() {
-  const out = [];
-  const add = (r, gb, ga, sugar, meal) => {
-    if (validG(gb) && validG(ga)) { r.before = gb; r.delta = ga - gb; r.per10 = r.delta / r.min * 10; r.clean = !sugar && !meal; }
-    out.push(r);
-  };
-  S.sessions.forEach(s => {
-    const s0 = sessById(s.sessionId); if (!s0) return;
-    add({ kind: 'S' + s.sessionId, label: 'Séance ' + s0.name, date: s.date, min: Math.max(1, (s.durationSec || 0) / 60), effort: effortOf(s.post), form: (s.pre && s.pre.form) || null, easy: (s.easierUsed || []).length },
-      s.pre && s.pre.glucose, s.post && s.post.glucose, s.post && (s.post.sugar || s.post.carbs), s.pre && s.pre.meal === 'oui');
-  });
-  S.gym.forEach(g => add({ kind: 'TAPIS', label: 'Tapis incliné', date: g.date, min: g.duration || 1, effort: effortOf(g), form: g.form || null }, g.gBefore, g.gAfter, g.carbs, g.meal === 'oui'));
-  S.rower.forEach(r => add({ kind: 'RAMEUR', label: 'Rameur libre', date: r.date, min: r.duration || 1, effort: effortOf(r), form: r.form || null }, r.gBefore, r.gAfter, r.carbs, r.meal === 'oui'));
-  return out.sort((a, b) => a.date.localeCompare(b.date));
-}
+function activityRecords() { return allActivities().sort((a, b) => a.date.localeCompare(b.date)); }
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
 const weekStart = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 function groupStats(rows, defs, key, metric) {
@@ -769,23 +930,28 @@ function renderGlucoseEffect() {
   const maxAbs = Math.max(1, ...groups.map(g => Math.abs(g.per10)));
   const missing = S.sessions.filter(s => s.pre && validG(s.pre.glucose) && !(s.post && validG(s.post.glucose)) && Date.now() - new Date(s.date).getTime() < 48 * 3600e3).slice(-3).reverse();
   const ex = exerciseEffects(rows);
+  const withC = rows.filter(r => r.cgm && isFinite(r.cgm.low2h) && isFinite(r.after));
+  const lateG = [...new Set(withC.map(r => r.kind))].map(k => { const a = withC.filter(r => r.kind === k); return { label: a[0].label, n: a.length, drop: median(a.map(r => r.cgm.low2h - r.after)), hypo: a.filter(r => r.cgm.hypoAt).length }; }).sort((a, b) => a.drop - b.drop);
   const bar = v => { const w = Math.round(Math.abs(v) / maxAbs * 50); return `<div class="gbar" aria-hidden="true"><i class="${v < 0 ? 'down' : 'up'}" style="width:${w}%;${v < 0 ? 'right:50%' : 'left:50%'}"></i></div>`; };
 
   return `
   <section class="card" id="effet-glycemie">
     <h2>Effet sur ma glycémie</h2>
-    <p class="muted">Compare la glycémie <strong>avant</strong> (checklist) et <strong>après</strong> (bilan) chaque activité, pour voir ce qui la fait le plus baisser <em>chez vous</em>. C’est une observation, pas un conseil de traitement : apportez ces chiffres à votre équipe de diabétologie si vous voulez adapter quelque chose.</p>
+    <p class="muted">Compare la glycémie <strong>avant</strong> (checklist) et <strong>après</strong> (bilan) chaque activité, pour voir ce qui la fait le plus baisser <em>chez vous</em>. Si vous importez le capteur Dexcom (plus bas, « Glycémie Dexcom et entraînements »), les valeurs manquantes sont lues sur la courbe, et vos marches et sorties vélo de la montre sont ajoutées. C’est une observation, pas un conseil de traitement : apportez ces chiffres à votre équipe de diabétologie si vous voulez adapter quelque chose.</p>
     ${missing.length ? `<div class="note warn"><p><strong>Glycémie après manquante</strong> — ajoutez-la pour que la séance compte :</p>${missing.map(s => `<div class="row" style="margin-top:6px"><span style="flex:1">Séance ${esc(s.sessionId)} · ${fmtDateTime(s.date)}</span><input type="number" inputmode="decimal" step="${gStep()}" data-gafter-in="${s.id}" placeholder="${unitLabel()}" style="max-width:110px"><button data-gafter="${s.id}">OK</button></div>`).join('')}</div>` : ''}
     ${groups.length ? `
       <h3>Par activité <small class="muted">(médiane, pour 10 min d’effort)</small></h3>
       <ul class="geff">${groups.map(g => `<li><div class="row between"><strong>${esc(g.label)}</strong><span class="${g.per10 < 0 ? 'gdown' : 'gup'}">${fmtDelta(g.per10)}</span></div>${bar(g.per10)}<span class="muted">${g.n} mesure${g.n > 1 ? 's' : ''} · variation totale médiane ${fmtDelta(g.med)}${g.n > 1 ? ` (de ${fmtDelta(g.min)} à ${fmtDelta(g.max)})` : ''}</span></li>`).join('')}</ul>
       ${groups.length > 1 && groups[0].per10 < 0 ? `<p>Jusqu’ici, c’est <strong>${esc(groups[0].label)}</strong> qui fait le plus baisser votre glycémie.${groups[0].n < 3 ? ' <span class="muted">(Encore peu de mesures : à confirmer.)</span>' : ''}</p>` : ''}
     ` : `<p>Pas encore de mesure complète. Elle se crée toute seule : glycémie dans la checklist avant la séance, puis glycémie dans le bilan juste après. Pour le tapis et le rameur, remplissez « glycémie avant / après » dans l’onglet <a href="#salle">Salle travail</a>.</p>`}
+    ${lateG.length ? `<h3 style="margin-top:14px">Dans les 2 h après l’effort <small class="muted">(capteur)</small></h3>
+      <p class="muted">Baisse supplémentaire après la fin (médiane, du dernier chiffre au plus bas des 2 h), et hypos sous ${fmtG(70)} dans les 12 h.</p>
+      <ul class="geff">${lateG.map(g => `<li><div class="row between"><span>${esc(g.label)}</span><span class="${g.drop < 0 ? 'gdown' : 'gup'}">${fmtDelta(g.drop)}</span></div><span class="muted">${g.n} activité${g.n > 1 ? 's' : ''}</span>${g.hypo ? ` · <span style="color:var(--warn)">⚠ ${g.hypo} hypo${g.hypo > 1 ? 's' : ''} dans les 12 h</span>` : ''}</li>`).join('')}</ul>` : ''}
     <h3 style="margin-top:14px">Par exercice <small class="muted">(estimation)</small></h3>
     ${ex.ready ? `<p class="muted">Estimation statistique à partir de ${ex.n} séances guidées (les exercices sont mélangés dans chaque séance, donc c’est approximatif). Valeur = variation pour 10 min de travail de l’exercice.</p>
       <ul class="geff">${ex.eff.map(e => `<li><div class="row between"><span>${esc(e.name)}</span><span class="${e.per10 < 0 ? 'gdown' : 'gup'}">${fmtDelta(e.per10)}</span></div><span class="muted">présent dans ${e.n} séances</span></li>`).join('')}</ul>`
       : `<p class="muted">Disponible après 8 séances guidées complètes (glycémie avant et après, sans resucrage ni repas/bolus dans les 2 h). Vous en êtes à ${ex.n} / 8.</p>`}
-    ${rows.length ? `<details style="margin-top:12px"><summary>Toutes les mesures (${rows.length})</summary><ul class="hist">${rows.slice(0, 30).map(r => `<li><div><span class="muted">${fmtDateTime(r.date)}</span><br><strong>${esc(r.label)}</strong> · ${fmtNum(r.min)} min<br>${fmtG(r.before)} → ${fmtG(r.after)} · <span class="${r.delta < 0 ? 'gdown' : 'gup'}">${fmtDelta(r.delta)}</span>${r.sugar ? ' · <span class="muted">resucrage : exclue</span>' : ''}${r.meal ? ' · <span class="muted">repas/bolus récent : exclue</span>' : ''}</div></li>`).join('')}</ul></details>` : ''}
+    ${rows.length ? `<details style="margin-top:12px"><summary>Toutes les mesures (${rows.length})</summary><ul class="hist">${rows.slice(0, 30).map(r => `<li><div><span class="muted">${fmtDateTime(r.date)}</span><br><strong>${esc(r.label)}</strong> · ${fmtNum(r.min)} min<br>${fmtG(r.before)} → ${fmtG(r.after)} · <span class="${r.delta < 0 ? 'gdown' : 'gup'}">${fmtDelta(r.delta)}</span>${r.sugar ? ' · <span class="muted">resucrage : exclue</span>' : ''}${r.meal ? ' · <span class="muted">repas/bolus récent : exclue</span>' : ''}${r.src === 'capteur' ? ' · <span class="muted">lu sur le capteur</span>' : ''}${cgmDetail(r)}</div></li>`).join('')}</ul></details>` : ''}
     <details style="margin-top:8px"><summary>Pour des mesures comparables</summary>
       <ul class="cues">
         <li>Mesurez dans les mêmes conditions : même moment de la journée, idéalement à distance d’un repas ou d’un bolus (plus de 2 h).</li>
@@ -1032,6 +1198,7 @@ function renderTracking() {
 
   const hist = [
     ...S.sessions.map(s => ({ t: s.date, html: `<strong>Séance ${esc(s.sessionId)}</strong> · ${fmtDur(s.durationSec || 0)}${s.completed ? '' : ' · arrêtée'}<br><span class="muted">${s.pre && s.pre.glucose ? 'avant ' + fmtG(s.pre.glucose) : ''}${s.post && s.post.glucose ? ' · après ' + fmtG(s.post.glucose) : ''}${s.pre && validG(s.pre.glucose) && s.post && validG(s.post.glucose) ? ' (' + fmtDelta(s.post.glucose - s.pre.glucose) + ')' : ''}${s.post && s.post.carbs ? ' · resucrage ' + s.post.carbs + ' g' : ''}${s.post && (s.post.effort || s.post.feel) ? ' · ' + effortTxt(s.post) : ''}${s.pre && s.pre.form ? ' · forme : ' + FORM_LABELS[s.pre.form].toLowerCase() : ''}${s.post && s.post.pain && s.post.pain.length ? ' · douleur : ' + esc(s.post.pain.join(', ')) : ''}${s.easierUsed && s.easierUsed.length ? ' · ' + s.easierUsed.length + ' variante(s) simple(s)' : ''}</span>${s.post && s.post.note ? `<br><span class="muted">${esc(s.post.note)}</span>` : ''}`, del: 'sessions:' + s.id })),
+    ...(S.workouts || []).map(w => ({ t: new Date(w.end).toISOString(), html: `<strong>${WTYPES[w.type]} (montre)</strong> · ${fmtNum((w.end - w.start) / 60000)} min${w.distKm ? ' · ' + fmtNum(w.distKm, 1) + ' km' : ''}${w.kcal ? ' · ' + w.kcal + ' kcal' : ''}`, del: 'workouts:' + w.id })),
     ...S.gym.map(g => ({ t: g.date, html: `<strong>Tapis</strong> · ${g.duration} min · ${fmtNum(g.speed, 1)} km/h · ${fmtNum(g.incline, 1)} %`, del: 'gym:' + g.id })),
     ...S.rower.map(r => ({ t: r.date, html: `<strong>Rameur</strong> · ${fmtNum(r.duration, 1)} min${r.distance ? ' · ' + fmtNum(r.distance) + ' m' : ''}`, del: 'rower:' + r.id }))
   ].sort((a, b) => b.t.localeCompare(a.t)).slice(0, 30);
@@ -1059,6 +1226,38 @@ function renderTracking() {
   <section class="card">
     <h2>Historique</h2>
     ${hist.length ? `<ul class="hist">${hist.map(h => `<li><div><span class="muted">${fmtDateTime(h.t)}</span><br>${h.html}</div><button class="del btn-ghost" data-del="${h.del}" aria-label="Supprimer">Suppr.</button></li>`).join('')}</ul>` : '<p class="muted">Votre historique apparaîtra ici après votre première séance.</p>'}
+  </section>
+
+  <section class="card" id="cgm">
+    <h2>Glycémie Dexcom et entraînements Apple Watch</h2>
+    <p class="muted">Importez la courbe du capteur et vos marches, sorties vélo… L’app retrouve alors seule la glycémie avant, à la fin et 2 h après chaque activité, et repère les hypos dans les 12 h. Tout reste dans le téléphone.</p>
+    ${(S.cgm || []).length || (S.workouts || []).length ? `<div class="note ok"><p>${(S.cgm || []).length ? `Capteur : <strong>${fmtNum(S.cgm.length)}</strong> mesures, du ${fmtDateTime(new Date(S.cgm[0][0]).toISOString())} au ${fmtDateTime(new Date(S.cgm[S.cgm.length - 1][0]).toISOString())}.` : 'Capteur : aucune mesure.'}<br>Montre : <strong>${(S.workouts || []).length}</strong> entraînement(s).</p></div>` : ''}
+    <label for="c-file">Importer un fichier (texte du Raccourci, ou CSV Dexcom Clarity)</label>
+    <input type="file" id="c-file" accept=".txt,.csv,.json,text/plain,text/csv,application/json">
+    <label for="c-text">… ou coller le texte copié par le Raccourci</label>
+    <textarea id="c-text" placeholder="G;2026-12-24T18:05:00+01:00;142&#10;W;Vélo;2026-12-24T17:00:00+01:00;2026-12-24T17:45:00+01:00;14,2 km;310 kcal"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn-primary" id="c-parse">Analyser et afficher l’aperçu</button>
+      ${(S.cgm || []).length || (S.workouts || []).length ? '<button class="btn-danger" id="c-clear">Effacer capteur et montre</button>' : ''}
+    </div>
+    <div id="c-preview"></div>
+    <details style="margin-top:12px">
+      <summary>Créer le Raccourci « Sangle capteur » (une seule fois, environ 10 min)</summary>
+      <ol class="cues">
+        <li>Dans l’app <strong>Dexcom</strong> sur l’iPhone : Paramètres → Apple Santé → autoriser l’écriture de la glycémie. Dexcom l’envoie avec environ <strong>3 h de retard</strong> : importez le soir ou le lendemain.</li>
+        <li>App <strong>Raccourcis</strong> → « + ». Ajoutez <strong>Rechercher des échantillons de santé</strong> : Type « Glycémie », Date de début « au cours des 7 derniers jours », trier par Date de début.</li>
+        <li>Ajoutez <strong>Répéter avec chaque élément</strong>. Dedans : <strong>Formater la date</strong> (Date de début de l’élément, format ISO 8601 avec l’heure), puis <strong>Texte</strong> : <code>G;[Date formatée];[Valeur]</code>, puis <strong>Ajouter à la variable</strong> « Export ».</li>
+        <li>Ajoutez de nouveau <strong>Rechercher des échantillons de santé</strong> : Type « Entraînements », au cours des 7 derniers jours.</li>
+        <li><strong>Répéter avec chaque élément</strong> : formatez Date de début et Date de fin en ISO 8601, puis <strong>Texte</strong> : <code>W;[Type];[Début];[Fin];[Distance];[Énergie]</code> → <strong>Ajouter à la variable</strong> « Export ».</li>
+        <li>Terminez par <strong>Combiner le texte</strong> (Export, séparateur « Nouvelles lignes »), puis <strong>Copier dans le presse-papiers</strong>.</li>
+        <li>Lancez le raccourci, revenez ici, collez, puis « Analyser ». Une fois par semaine suffit : les doublons sont ignorés.</li>
+      </ol>
+      <p class="muted">Les noms des actions peuvent varier un peu selon la version d’iOS. Si « Entraînements » n’existe pas chez vous, importez seulement la glycémie : les séances guidées de l’app seront quand même reliées à la courbe.</p>
+    </details>
+    <details>
+      <summary>Autre voie : export CSV de Dexcom Clarity</summary>
+      <p>Sur le site Dexcom Clarity : Exporter → choisissez la période → fichier CSV. Importez ce fichier avec le bouton ci-dessus. L’app lit l’horodatage et la valeur du glucose.</p>
+    </details>
   </section>
 
   <section class="card" id="health">
@@ -1376,6 +1575,21 @@ function bindTracking(v) {
     s.post = { ...(s.post || { sugar: false, carbs: null, feel: null, pain: [], note: '' }), glucose: g };
     save(); toast('Glycémie après ajoutée.'); const y = window.scrollY; route(); window.scrollTo(0, y);
   }));
+  $('#c-file').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    if (f.size > 20e6) { toast('Fichier trop volumineux (> 20 Mo).'); return; }
+    const rd = new FileReader();
+    rd.onload = () => { $('#c-text').value = rd.result; $('#c-parse').click(); };
+    rd.readAsText(f);
+  });
+  $('#c-parse').addEventListener('click', () => {
+    try { showCgmPreview(parseCgmInput($('#c-text').value)); }
+    catch (err) { $('#c-preview').innerHTML = `<div class="note danger"><p>${esc(err.message)}</p></div>`; }
+  });
+  if ($('#c-clear')) $('#c-clear').addEventListener('click', () => {
+    if (!confirm('Effacer toutes les mesures du capteur et les entraînements de la montre importés ? Vos séances restent.')) return;
+    S.cgm = []; S.workouts = []; save(); toast('Données capteur et montre effacées.'); route();
+  });
   $('#h-file').addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
     if (f.size > 5e6) { toast('Fichier trop volumineux (> 5 Mo).'); return; }
