@@ -1,7 +1,7 @@
 /* Service worker : fonctionnement hors-ligne (cache de l'application uniquement, aucune donnée personnelle)
    - La page (index.html) : réseau d'abord, pour avoir toujours la dernière version ; cache si hors-ligne.
    - Icônes, manifeste et voix (voice/*.mp3) : cache d'abord. */
-const CACHE = 'sangle-v6';
+const CACHE = 'sangle-v7';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

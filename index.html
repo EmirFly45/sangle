@@ -508,7 +508,7 @@ const sayable = t => String(t).replace(/\s*→\s*/g, ', puis ').replace(/[«»]/
   .replace(/(\d)\s*°/g, '$1 degrés').replace(/(\d) cm\b/g, '$1 centimètres').replace(/\s+/g, ' ').trim();
 const durWords = s => { const m = Math.floor(s / 60), x = s % 60; return !m ? `${x} secondes` : (m === 1 ? '1 minute' : `${m} minutes`) + (x ? ` ${x}` : ''); };
 const VOICE = {
-  intro: id => `Séance ${id}. Au moindre malaise, tremblement, sueur ou douleur : arrêtez-vous et mesurez votre glycémie.`,
+  intro: id => `Séance ${id}. Je vous guide étape par étape.`,
   exN: (n, t) => `Exercice ${n} sur ${t}.`,
   name: r => sayable(r.name) + '.',
   presc: r => r.mode === 'time'
@@ -520,10 +520,11 @@ const VOICE = {
   rest: r => `${r.restLabel ? sayable(r.restLabel) : 'Repos'} : ${durWords(r.rest)}.`,
   ten: 'Encore 10 secondes.',
   exDone: 'Exercice terminé.',
-  end: 'Séance terminée, bravo ! Mesurez votre glycémie et notez-la dans le bilan.',
+  end: 'Séance terminée, bravo !',
   num: n => NUM_FR[n] || String(n),
-  cues: r => r.cues.map(sayable),
-  stops: r => (r.stop || []).filter(s => s !== STOP_HYPO).map(sayable)
+  // la voix ne parle que des exercices : pas de glycémie ni d'hypo (ces rappels restent à l'écran)
+  cues: r => r.cues.filter(c => !/glyc|hypo/i.test(c)).map(sayable),
+  stops: r => (r.stop || []).filter(s => s !== STOP_HYPO && !/glyc|hypo/i.test(s)).map(sayable)
 };
 // toutes les phrases possibles (pour générer et mettre en cache les fichiers audio)
 function allVoicePhrases() {
