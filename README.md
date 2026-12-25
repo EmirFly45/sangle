@@ -7,6 +7,9 @@ PWA sans dépendance (HTML/CSS/JS). Toutes les données restent dans le `localSt
 - `manifest.webmanifest`, `icon.svg`, `icon-192.png`, `icon-512.png` : installation sur l'écran d'accueil
 - `sw.js` : service worker (fonctionnement hors-ligne)
 
+## Effet sur ma glycémie
+Onglet Suivi : compare la glycémie avant (checklist) et après (bilan) chaque séance, ainsi que pour le tapis et le rameur (onglet Salle travail). Classement par activité (médiane pour 10 min) et estimation par exercice après 8 séances complètes. Les mesures avec resucrage ou repas/bolus dans les 2 h sont exclues des moyennes. Observation uniquement : aucun conseil de dose.
+
 ## Tester sur l'ordinateur
 ```
 python -m http.server 8765 --bind 127.0.0.1
@@ -21,7 +24,7 @@ Partager → **Sur l'écran d'accueil**. Après la première ouverture, l'app fo
 L'hébergement ne sert que les fichiers de l'app : aucune donnée personnelle n'y est envoyée.
 
 ## Mettre à jour
-Après modification des fichiers, changez `CACHE` dans `sw.js` (ex. `sangle-v4`) pour forcer la mise à jour.
+La page est chargée depuis le réseau quand il est disponible (dernière version), et depuis le cache hors-ligne sinon. Changez `CACHE` dans `sw.js` si vous modifiez les icônes ou le manifeste.
 
 ## Sauvegarde
 Onglet Suivi → Données & réglages → « Exporter une sauvegarde » (fichier JSON).
