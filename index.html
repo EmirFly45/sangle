@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1216">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sangle">
+<meta name="description" content="Séances courtes de gainage, posture et régularité pour débutant, avec garde-fous diabète de type 1 (Omnipod). Données 100 % locales.">
+<title>Sangle · Gainage &amp; posture</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#0f1216; --surface:#171b21; --surface2:#1f252d; --line:#2c343e;
+  --text:#e9edf2; --muted:#aab4c0; --accent:#5cc8b8; --accent-ink:#06211d;
+  --ok:#6bd38f; --warn:#f2b84b; --danger:#ff7a7a; --info:#8ab4ff;
+  --radius:14px; --tap:48px;
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(76px + var(--safe-b))}
+a{color:var(--accent)}
+h1,h2,h3{line-height:1.25;margin:0 0 .5em}
+h1{font-size:1.5rem} h2{font-size:1.2rem} h3{font-size:1.05rem}
+p{margin:.4em 0 .8em}
+small,.muted{color:var(--muted)}
+.topbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:calc(10px + var(--safe-t)) 16px 10px;background:rgba(15,18,22,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.1rem}
+.brand small{font-weight:400;font-size:.8rem}
+.badge{font-size:.8rem;padding:3px 10px;border-radius:99px;background:var(--surface2);color:var(--warn);border:1px solid var(--line)}
+main{max-width:680px;margin:0 auto;padding:16px}
+main:focus{outline:none}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:0 0 14px}
+.card.flat{background:transparent}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stack>*+*{margin-top:10px}
+.kpi{background:var(--surface2);border-radius:12px;padding:12px}
+.kpi b{display:block;font-size:1.5rem}
+.kpi span{color:var(--muted);font-size:.9rem}
+
+/* boutons */
+button,.btn{font:inherit;min-height:var(--tap);padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--info);outline-offset:2px}
+.btn-primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.btn-danger{background:transparent;color:var(--danger);border-color:#5a2e33}
+.btn-ghost{background:transparent}
+.btn-block{width:100%}
+.btn-easy{background:transparent;border-color:#3d5a55;color:var(--accent);font-size:.95rem;min-height:40px;padding:6px 12px}
+.btn-easy[aria-pressed="true"]{background:#1d3a36;border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:42px;padding:6px 14px;border-radius:99px}
+.chip[aria-pressed="true"]{background:#1d3a36;border-color:var(--accent);color:var(--text)}
+
+/* formulaires */
+label{display:block;font-weight:600;margin:10px 0 4px}
+label small{font-weight:400}
+input[type=number],input[type=text],input[type=date],input[type=time],select,textarea{width:100%;font:inherit;color:var(--text);background:#0c0f13;border:1px solid var(--line);border-radius:10px;padding:12px;min-height:var(--tap)}
+textarea{min-height:110px;resize:vertical}
+.check{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;font-weight:400;cursor:pointer;background:var(--surface2)}
+.check input{width:24px;height:24px;flex:none;margin:2px 0 0;accent-color:var(--accent)}
+.check.req::after{content:"obligatoire";margin-left:auto;font-size:.75rem;color:var(--muted);white-space:nowrap}
+.input-unit{display:flex;gap:8px;align-items:center}
+.input-unit span{color:var(--muted);white-space:nowrap}
+
+/* messages */
+.note{border-left:4px solid var(--info);background:#151c28;padding:12px 14px;border-radius:10px;margin:10px 0}
+.note.ok{border-color:var(--ok);background:#13211a}
+.note.warn{border-color:var(--warn);background:#241e12}
+.note.danger{border-color:var(--danger);background:#2a1517}
+.note p:last-child{margin-bottom:0}
+.legal{border:1px solid #5a4a22;background:#1e1a10;border-radius:12px;padding:12px 14px;font-size:.95rem}
+.legal strong{color:var(--warn)}
+
+/* exercices */
+.ex{border-top:1px solid var(--line);padding:12px 0}
+.ex:first-of-type{border-top:0}
+.ex-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.ex-name{font-weight:700}
+.ex-meta{color:var(--muted);font-size:.92rem}
+.tag{display:inline-block;font-size:.78rem;padding:2px 8px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);color:var(--muted);margin-right:4px}
+.tag.easy{color:var(--accent);border-color:#3d5a55}
+details{margin-top:6px}
+summary{cursor:pointer;color:var(--accent);min-height:36px;display:flex;align-items:center}
+ul.cues{padding-left:1.2em;margin:.4em 0}
+ul.cues li{margin:.25em 0}
+ul.stop li{color:#ffc2c2}
+
+/* semaine / heatmap */
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.day{padding:8px 0;border-radius:10px;background:var(--surface2);font-size:.85rem;color:var(--muted)}
+.day.on{background:#1d3a36;color:var(--text);border:1px solid var(--accent)}
+.day.today{outline:2px solid var(--info)}
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:4px;overflow-x:auto}
+.heat i{display:block;width:18px;height:18px;border-radius:4px;background:#232a33}
+.heat i.on{background:var(--accent)}
+.heat i.fut{background:transparent;border:1px dashed #2c343e}
+.heat i.today{outline:2px solid var(--info)}
+.legend{display:flex;gap:12px;align-items:center;font-size:.85rem;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+
+/* historique */
+.hist{list-style:none;padding:0;margin:0}
+.hist li{border-top:1px solid var(--line);padding:10px 0;display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
+.hist li:first-child{border-top:0}
+.hist .del{min-height:40px;padding:4px 10px;font-size:.85rem}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600}
+.bars{display:flex;align-items:flex-end;gap:6px;height:110px;padding-top:8px}
+.bars div{flex:1;background:var(--accent);border-radius:6px 6px 2px 2px;min-height:4px;position:relative}
+.bars div span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:.7rem;color:var(--muted);white-space:nowrap}
+
+/* barre d'onglets */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(17,21,26,.97);border-top:1px solid var(--line);padding-bottom:var(--safe-b)}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 10px;color:var(--muted);text-decoration:none;font-size:.72rem;min-height:60px}
+.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabbar a[aria-current="page"]{color:var(--accent)}
+
+/* plein écran (checklist, lecteur, bilan) */
+#overlay{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;padding:calc(12px + var(--safe-t)) 16px calc(24px + var(--safe-b))}
+#overlay .wrap{max-width:680px;margin:0 auto}
+.player-top{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:.9rem}
+.progress{height:6px;background:var(--surface2);border-radius:99px;overflow:hidden;margin:8px 0 14px}
+.progress div{height:100%;background:var(--accent);transition:width .3s}
+.phase{font-size:.85rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.phase.work{color:var(--accent)} .phase.rest{color:var(--info)} .phase.prep{color:var(--warn)}
+.big-timer{font-variant-numeric:tabular-nums;font-size:clamp(4rem,22vw,7rem);font-weight:800;text-align:center;line-height:1;margin:10px 0}
+.big-reps{font-size:clamp(2.6rem,12vw,4rem);font-weight:800;text-align:center;margin:10px 0 4px}
+.controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}
+.cue-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.cue-box h3{margin-bottom:4px}
+
+/* modal */
+#modal{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+#modal .sheet{background:var(--surface);border:1px solid var(--line);border-radius:18px;max-width:600px;width:100%;max-height:88vh;overflow-y:auto;padding:18px;margin-bottom:var(--safe-b)}
+#toast{position:fixed;left:50%;bottom:calc(86px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:#26303a;color:var(--text);padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:40;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (min-width:700px){ #modal{align-items:center} }
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><img src="icon.svg" alt="" width="28" height="28"><span>Sangle</span><small>gainage · posture · T1D</small></div>
+  <span id="offline-badge" class="badge" hidden>Hors-ligne</span>
+</header>
+
+<main id="view" tabindex="-1"></main>
+
+<nav class="tabbar" aria-label="Navigation principale">
+  <a href="#accueil" data-tab="accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></a>
+  <a href="#seance" data-tab="seance"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span>Séances</span></a>
+  <a href="#salle" data-tab="salle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M5 18l3-9h8l3 9M9 9l1-4h4l1 4"/></svg><span>Salle travail</span></a>
+  <a href="#suivi" data-tab="suivi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span>Suivi</span></a>
+  <a href="#reperes" data-tab="reperes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M8 8h6M8 12h6"/></svg><span>Sources</span></a>
+</nav>
+
+<div id="overlay" hidden></div>
+<div id="modal" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<noscript><p class="card">Cette application a besoin de JavaScript pour fonctionner.</p></noscript>
+<script>
+'use strict';
+/* =========================================================================
+   Sangle · Gainage & posture (T1D) — PWA 100 % locale
+   Aucune donnée n'est envoyée sur un serveur. Stockage : localStorage.
+   L'application ne calcule ni ne propose AUCUNE dose d'insuline.
+   ========================================================================= */
+
+const STORE_KEY = 'sangle-t1d-v1';
+const MGDL_PER_MMOL = 18.016;
+
+/* ---------- État & stockage ---------- */
+const defaultState = () => ({
+  settings: { unit: 'mgdl', disclaimerAccepted: false, easier: {}, sound: true, vibrate: true },
+  sessions: [], gym: [], rower: [], health: []
+});
+let S = load();
+function load() {
+  try {
+    const r = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (r && r.settings) {
+      const d = defaultState();
+      return { ...d, ...r, settings: { ...d.settings, ...r.settings, easier: { ...(r.settings.easier || {}) } } };
+    }
+  } catch (e) { /* ignore */ }
+  return defaultState();
+}
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
+  catch (e) { toast('Impossible d’enregistrer : stockage du téléphone plein ou bloqué.'); }
+}
+
+/* ---------- Utilitaires ---------- */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const z2 = n => String(n).padStart(2, '0');
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${z2(d.getMonth() + 1)}-${z2(d.getDate())}`;
+const parseDay = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const fmtDate = k => parseDay(k).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' });
+const fmtDateTime = iso => new Date(iso).toLocaleString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const num = v => {
+  if (v === null || v === undefined) return NaN;
+  if (typeof v === 'number') return v;
+  const m = String(v).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.').match(/-?\d+(\.\d+)?/);
+  return m ? parseFloat(m[0]) : NaN;
+};
+const fmtNum = (n, d = 0) => isFinite(n) ? n.toLocaleString('fr-BE', { maximumFractionDigits: d, minimumFractionDigits: 0 }) : '—';
+function fmtDur(s) {
+  s = Math.round(s);
+  if (s < 60) return `${s} s`;
+  const m = Math.floor(s / 60), r = s % 60;
+  return r ? `${m} min ${r} s` : `${m} min`;
+}
+const mmss = s => `${Math.floor(s / 60)}:${z2(Math.max(0, Math.floor(s % 60)))}`;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+/* ---------- Glycémie : unités & repères (non médicaux) ---------- */
+const unitLabel = () => S.settings.unit === 'mmol' ? 'mmol/L' : 'mg/dL';
+const toMgdl = v => { const n = num(v); if (!isFinite(n)) return NaN; return S.settings.unit === 'mmol' ? n * MGDL_PER_MMOL : n; };
+function fmtG(mgdl) {
+  if (!isFinite(mgdl)) return '—';
+  return S.settings.unit === 'mmol'
+    ? `${fmtNum(mgdl / MGDL_PER_MMOL, 1)} mmol/L`
+    : `${Math.round(mgdl)} mg/dL`;
+}
+const gStep = () => S.settings.unit === 'mmol' ? '0.1' : '1';
+
+/* Repères inspirés du consensus international (Riddell et al., Lancet Diabetes Endocrinol 2017),
+   repris par l'ADA. Informatifs : votre équipe peut vous donner d'autres seuils. */
+function preBand(g, trend) {
+  if (!isFinite(g)) return null;
+  const down = trend === 'down';
+  if (g < 70) return { level: 'danger', block: true, title: 'Hypoglycémie : ne commencez pas la séance.',
+    text: 'Traitez selon votre plan (resucrage rapide, souvent 15 à 20 g), re-mesurez après 15 minutes, et attendez d’être remonté et stable avant tout effort. La séance peut attendre.' };
+  if (g < 90) return { level: 'danger', block: false, title: 'Glycémie basse pour démarrer.',
+    text: 'Repère du consensus : prendre des glucides (environ 10 à 20 g) et différer l’effort jusqu’à dépasser 90 mg/dL (5 mmol/L). Ne commencez que si votre plan le prévoit et après re-mesure.' };
+  if (g < 126) return { level: 'warn', block: false, title: 'Glycémie un peu basse pour un effort.',
+    text: `Repère du consensus : une petite collation (environ 10 g de glucides) est souvent conseillée avant un effort cardio comme le rameur. Le renforcement court fait en général moins baisser la glycémie.${down ? ' Votre tendance est à la baisse : prudence renforcée.' : ''}` };
+  if (g <= 180) return { level: 'ok', block: false, title: 'Zone favorable pour démarrer.',
+    text: `C’est la zone de départ la plus souvent visée (environ 126 à 180 mg/dL, soit 7 à 10 mmol/L).${down ? ' Tendance à la baisse : gardez votre resucrage tout près.' : ''}` };
+  if (g <= 270) return { level: 'warn', block: false, title: 'Glycémie élevée, mais un effort léger reste généralement possible.',
+    text: 'Un effort intense peut faire monter encore la glycémie. Si cette hausse est inexpliquée (oubli de bolus, Pod décollé, canule pliée), vérifiez les cétones avant de commencer.' };
+  return { level: 'danger', block: false, needKetones: true, title: 'Glycémie très élevée : vérifiez les cétones avant tout effort.',
+    text: 'Repère du consensus : cétonémie ≥ 1,5 mmol/L → pas d’exercice, suivez votre plan et contactez votre équipe. Entre 0,6 et 1,4 mmol/L → corrigez d’abord selon votre plan avant tout effort. Pensez aussi à vérifier le Pod (canule, occlusion).' };
+}
+function ketoneBand(k) {
+  if (!isFinite(k)) return null;
+  if (k >= 1.5) return { level: 'danger', block: true, title: 'Cétones ≥ 1,5 mmol/L : pas d’exercice aujourd’hui.', text: 'Suivez votre plan cétones et contactez votre équipe de diabétologie si nécessaire. Le sport peut aggraver une acidocétose.' };
+  if (k >= 0.6) return { level: 'warn', block: true, title: 'Cétones entre 0,6 et 1,4 mmol/L : corrigez avant de faire un effort.', text: 'Appliquez votre plan (correction, vérification du Pod), re-mesurez, et reportez la séance si besoin.' };
+  return { level: 'ok', block: false, title: 'Cétones < 0,6 mmol/L.', text: 'Valeur habituellement considérée comme normale.' };
+}
+function postBand(g) {
+  if (!isFinite(g)) return null;
+  if (g < 70) return { level: 'danger', title: 'Hypoglycémie après la séance.', text: 'Resucrez maintenant selon votre plan et re-mesurez dans 15 minutes. Ne prenez pas le volant avant d’être remonté et stable.' };
+  if (g < 90) return { level: 'warn', title: 'Glycémie basse après l’effort.', text: 'Surveillez de près dans l’heure qui suit ; une petite collation glucidique peut être utile selon votre plan.' };
+  if (g <= 250) return { level: 'ok', title: 'Glycémie dans une zone correcte après l’effort.', text: 'Restez attentif aux heures qui viennent, surtout la nuit.' };
+  return { level: 'warn', title: 'Glycémie élevée après l’effort.', text: 'Un effort intense ou le stress peut faire monter la glycémie temporairement. Évitez de sur-corriger tout de suite : suivez les consignes de votre équipe et vérifiez le Pod.' };
+}
+function noteHTML(b) {
+  if (!b) return '';
+  return `<div class="note ${b.level}"><p><strong>${esc(b.title)}</strong></p><p>${esc(b.text)}</p></div>`;
+}
+const LEGAL = `<div class="legal"><strong>Important :</strong> cette application ne fait <strong>aucun ajustement automatique de dose d’insuline</strong> et ne donne aucune prescription. Les repères affichés sont informatifs. Tout réglage (bolus, basal, mode Activité, cible temporaire, collations) se valide avec votre équipe de diabétologie.</div>`;
+
+/* ---------- Bibliothèque d'exercices ---------- */
+const STOP_HYPO = 'Stop immédiat si tremblements, sueurs, vertiges, faim brutale ou vision trouble : contrôlez la glycémie (signes possibles d’hypoglycémie).';
+const POD_ROWER = 'Pod sur le bas du ventre : en position d’attaque (genoux pliés contre le buste), les cuisses peuvent l’écraser ou le frotter. Le haut du bras ou le haut de la fesse sont souvent plus tranquilles pour le rameur.';
+
+const EX = {
+  rameur_echauffement: {
+    name: 'Rameur – échauffement doux', equip: 'Rameur', mode: 'time', sets: 1, duration: 180, rest: 0,
+    goal: 'Monter doucement en température, mobiliser hanches et dos, et apprendre le bon ordre du mouvement.',
+    cues: [
+      'Ordre de la poussée : les jambes d’abord, puis une légère bascule du buste en arrière, puis les bras.',
+      'Ordre du retour : les bras, puis le buste vers l’avant, puis les jambes.',
+      'Dos droit et long, poitrine ouverte, épaules basses et relâchées.',
+      'Résistance basse (volet sur 3 ou 4) et rythme calme : environ 18 à 22 coups par minute.',
+      'Expirez en poussant, inspirez au retour. Vous devez pouvoir parler.'
+    ],
+    stop: ['Ralentissez ou arrêtez si le bas du dos tire, ou si le dos s’arrondit en fin de poussée.', STOP_HYPO],
+    pod: POD_ROWER,
+    easier: {
+      name: 'Rameur – jambes seules, amplitude réduite', duration: 150,
+      cues: ['Bras tendus, buste vertical et immobile.', 'Poussez uniquement avec les jambes, sur la moitié de la glissière.', 'Rythme très calme, résistance basse (volet sur 2 ou 3).'],
+      stop: ['Stop si douleur au genou ou au bas du dos.', STOP_HYPO]
+    }
+  },
+  rameur_intervalles: {
+    name: 'Rameur – intervalles doux', equip: 'Rameur', mode: 'time', sets: 5, duration: 30, rest: 30, restLabel: 'Rame facile (récupération active)',
+    goal: 'Cardio doux et gainage dynamique : 30 secondes un peu plus soutenues, puis 30 secondes faciles.',
+    cues: [
+      'Les 30 secondes « soutenues » restent modérées : essoufflé, mais capable de dire une phrase.',
+      'Poussée : jambes → buste → bras. Retour : bras → buste → jambes.',
+      'Dos droit et gainé : on pousse avec les jambes, jamais en tirant avec le bas du dos.',
+      'Pendant la récupération, continuez à ramer très doucement.'
+    ],
+    stop: [STOP_HYPO, 'Ralentissez si le dos s’arrondit ou si vous ne pouvez plus parler.'],
+    pod: POD_ROWER,
+    easier: {
+      name: 'Rameur continu facile', sets: 1, duration: 240, rest: 0,
+      cues: ['Rythme régulier et facile pendant 4 minutes.', 'Dos droit, ordre jambes → buste → bras.', 'Vous devez pouvoir parler normalement.'],
+      stop: [STOP_HYPO]
+    }
+  },
+  roue_genoux: {
+    name: 'Roue abdominale à genoux – amplitude courte', equip: 'Roue abdominale', mode: 'reps', sets: 3, reps: 5, rest: 60,
+    goal: 'Renforcer la sangle abdominale profonde en « anti-extension » : le tronc apprend à résister à la cambrure.',
+    cues: [
+      'À genoux sur un coussin ou un tapis plié, mains sur la roue, sous les épaules.',
+      'Avant de bouger : bassin rétroversé (rentrez légèrement le coccyx, serrez les fessiers) et côtes rentrées.',
+      'Avancez seulement de 20 à 40 cm : l’amplitude courte est volontaire.',
+      'Revenez en « tirant » avec les abdominaux, pas avec les épaules.',
+      'Expirez en revenant. Dos plat ou très légèrement arrondi, jamais creusé.'
+    ],
+    stop: ['Stop immédiat si le bas du dos se creuse ou tire : raccourcissez encore l’amplitude ou passez à la variante plus simple.', 'Stop si douleur aux épaules ou aux poignets.'],
+    pod: 'Le ventre ne touche pas le sol, mais évitez un Pod sur la ligne de ceinture si un vêtement serré frotte pendant le mouvement.',
+    easier: {
+      name: 'Planche sur avant-bras, genoux au sol', mode: 'time', sets: 3, duration: 20, rest: 40,
+      cues: ['Avant-bras au sol, coudes sous les épaules, genoux au sol.', 'Ligne droite des genoux jusqu’à la tête.', 'Bassin rétroversé, fessiers serrés, nombril légèrement rentré.', 'Respirez normalement : ne bloquez pas l’air.'],
+      stop: ['Stop si le bas du dos se creuse : réduisez la durée à 10 secondes.']
+    }
+  },
+  suspension_active: {
+    name: 'Suspension active à la barre', equip: 'Barre de traction', mode: 'time', sets: 3, duration: 15, rest: 45,
+    goal: 'Décompresser, renforcer la prise et apprendre à placer les épaules (omoplates basses) : une base de la posture.',
+    cues: [
+      'Montez sur une chaise pour attraper la barre : on ne saute pas.',
+      'Prise largeur d’épaules, paumes vers l’avant (ou vers vous si c’est plus confortable).',
+      'Suspension « active » : abaissez les épaules loin des oreilles, comme pour glisser les omoplates dans les poches arrière.',
+      'Gainage : côtes rentrées, bassin légèrement rétroversé, jambes serrées.',
+      'Respirez calmement. Pour descendre, reposez les pieds sur la chaise.'
+    ],
+    stop: ['Stop si douleur à l’épaule ou au coude, ou fourmillements dans les mains.'],
+    pod: 'Pod sur le haut du bras : vérifiez qu’il ne frotte pas contre la barre ou le montant de la porte.',
+    easier: {
+      name: 'Suspension avec pieds en appui sur une chaise', duration: 20,
+      cues: ['Pieds sur une chaise placée sous la barre : les jambes portent une partie du poids.', 'Épaules basses, loin des oreilles.', 'Si c’est confortable, laissez un peu plus de poids aux bras au fil des semaines.'],
+      stop: ['Stop si douleur à l’épaule.']
+    }
+  },
+  tirage_scapulaire: {
+    name: 'Tirages scapulaires à la barre (demi-mouvement)', equip: 'Barre de traction', mode: 'reps', sets: 3, reps: 5, rest: 60,
+    goal: 'Renforcer les muscles qui tiennent les omoplates : dos plus droit et épaules mieux placées.',
+    cues: [
+      'Partez en suspension, bras tendus (montez avec une chaise).',
+      'Sans plier les coudes, abaissez et rapprochez les omoplates : le corps monte de 3 à 5 cm.',
+      'Tenez 1 seconde en haut, poitrine légèrement ouverte.',
+      'Redescendez lentement en 2 secondes jusqu’à la suspension.',
+      'Gardez le gainage : jambes serrées, pas de balancement.'
+    ],
+    stop: ['Stop si douleur dans l’épaule, ou si vous ne parvenez pas à garder les bras tendus.'],
+    easier: {
+      name: 'Tirages scapulaires pieds en appui sur une chaise',
+      cues: ['Pieds sur une chaise pour alléger le poids du corps.', 'Même mouvement : bras tendus, on abaisse les omoplates, on tient 1 seconde.', 'Amplitude petite et contrôlée.'],
+      stop: ['Stop si douleur à l’épaule.']
+    }
+  },
+  demi_traction: {
+    name: 'Demi-traction assistée (pieds sur une chaise)', equip: 'Barre de traction', mode: 'reps', sets: 2, reps: 3, rest: 60,
+    goal: 'Construire la force de tirage du dos sur une demi-amplitude sûre.',
+    cues: [
+      'Chaise sous la barre, un pied ou les deux en appui pour vous aider.',
+      'Commencez par abaisser les épaules (comme un tirage scapulaire).',
+      'Tirez les coudes vers les côtes et montez jusqu’à mi-hauteur (coudes à 90°), pas plus.',
+      'Descente lente en 3 secondes ; la jambe aide autant que nécessaire.',
+      'Buste gainé, pas de balancement.'
+    ],
+    stop: ['Stop si douleur au coude ou à l’épaule, ou si la nuque se crispe fortement.'],
+    easier: {
+      name: 'Tirages scapulaires pieds en appui sur une chaise', reps: 5,
+      cues: ['Pieds sur une chaise pour alléger le poids.', 'Bras tendus : on abaisse les omoplates, on tient 1 seconde, on redescend lentement.'],
+      stop: ['Stop si douleur à l’épaule.']
+    }
+  },
+  dead_bug: {
+    name: 'Dead bug (gainage dos au sol)', equip: 'Au sol', mode: 'reps', perSide: true, sets: 2, reps: 6, rest: 30,
+    goal: 'Gainage profond qui protège le bas du dos : garder le bassin stable pendant que bras et jambes bougent.',
+    cues: [
+      'Sur le dos, genoux pliés à 90° au-dessus des hanches, bras tendus vers le plafond.',
+      'Plaquez le bas du dos au sol (bassin rétroversé) : c’est la priorité absolue.',
+      'Tendez lentement un bras vers l’arrière et la jambe opposée vers l’avant.',
+      'Expirez pendant l’extension, revenez, puis changez de côté.',
+      'N’allez que jusqu’où le dos reste collé au sol.'
+    ],
+    stop: ['Réduisez l’amplitude dès que le bas du dos décolle du sol.'],
+    easier: {
+      name: 'Dead bug talons au sol (jambe glissée)',
+      cues: ['Sur le dos, genoux pliés, pieds au sol.', 'Bas du dos plaqué au sol.', 'Faites glisser un talon pour tendre la jambe, puis revenez. Alternez.', 'Bras le long du corps ou vers le plafond.'],
+      stop: ['Stop si le bas du dos se creuse.']
+    }
+  },
+  bird_dog: {
+    name: 'Bird dog (quadrupédie)', equip: 'Au sol', mode: 'reps', perSide: true, sets: 2, reps: 5, rest: 30,
+    goal: 'Stabilité du tronc et muscles profonds du dos, en position neutre.',
+    cues: [
+      'À quatre pattes : mains sous les épaules, genoux sous les hanches.',
+      'Dos plat « comme une table », regard vers le sol, nuque longue.',
+      'Tendez lentement un bras devant et la jambe opposée derrière, à hauteur du corps (pas plus haut).',
+      'Tenez 2 secondes sans faire tourner le bassin, revenez, changez de côté.'
+    ],
+    stop: ['Si le bas du dos se creuse, levez moins haut.', 'Stop si douleur aux poignets : posez les poings fermés.'],
+    easier: {
+      name: 'Bird dog jambe seule',
+      cues: ['À quatre pattes, les deux mains au sol.', 'Faites glisser une jambe vers l’arrière puis tendez-la à hauteur de hanche.', 'Bassin immobile, dos plat. Alternez.'],
+      stop: ['Si le bas du dos se creuse, levez moins haut.']
+    }
+  },
+  pont_fessier: {
+    name: 'Pont fessier', equip: 'Au sol', mode: 'reps', sets: 2, reps: 10, rest: 30,
+    goal: 'Réveiller les fessiers et soulager le bas du dos : base d’une bonne posture, debout comme assis.',
+    cues: [
+      'Sur le dos, genoux pliés, pieds à plat largeur de hanches.',
+      'Rétroversez d’abord le bassin (bas du dos vers le sol).',
+      'Montez les hanches en serrant les fessiers, jusqu’à une ligne genoux–hanches–épaules.',
+      'Pas de cambrure en haut : ce sont les fessiers qui travaillent, pas le dos.',
+      'Tenez 2 secondes, redescendez lentement.'
+    ],
+    stop: ['Si vous sentez le travail dans le bas du dos plutôt que dans les fessiers, montez moins haut.'],
+    easier: {
+      name: 'Pont fessier petite amplitude',
+      cues: ['Même position de départ.', 'Décollez seulement le bas des fesses de quelques centimètres.', 'Concentrez-vous sur la contraction des fessiers.'],
+      stop: ['Stop si le bas du dos tire.']
+    }
+  },
+  retour_calme: {
+    name: 'Retour au calme – respiration', equip: 'Au sol', mode: 'time', sets: 1, duration: 60, rest: 0,
+    goal: 'Faire redescendre le rythme cardiaque, relâcher le dos et faire le point sur vos sensations.',
+    cues: [
+      'Allongé sur le dos, genoux pliés, une main sur le ventre.',
+      'Inspirez 4 secondes par le nez en gonflant le ventre, expirez lentement 6 secondes.',
+      'Si c’est confortable : position de l’enfant (fesses vers les talons, bras devant) pour étirer le dos.',
+      'Faites le point : faim inhabituelle, tremblements, sueurs ? Si oui, contrôlez la glycémie.'
+    ],
+    stop: []
+  }
+};
+
+const SESS = [
+  { id: 'A', name: 'A · Gainage & rameur', focus: 'Sangle abdominale profonde et placement des épaules.',
+    items: [{ ex: 'rameur_echauffement', set: { duration: 150 } }, { ex: 'roue_genoux' }, { ex: 'suspension_active' }, { ex: 'dead_bug' }, { ex: 'retour_calme' }] },
+  { id: 'B', name: 'B · Dos & posture', focus: 'Omoplates, fessiers et stabilité du dos.',
+    items: [{ ex: 'rameur_echauffement', set: { duration: 150 } }, { ex: 'tirage_scapulaire' }, { ex: 'bird_dog' }, { ex: 'pont_fessier' }, { ex: 'retour_calme' }] },
+  { id: 'C', name: 'C · Rameur & force', focus: 'Cardio doux en intervalles, abdominaux et tirage.',
+    items: [{ ex: 'rameur_echauffement', set: { duration: 90 } }, { ex: 'rameur_intervalles' }, { ex: 'roue_genoux', set: { sets: 2 } }, { ex: 'demi_traction' }, { ex: 'retour_calme' }] }
+];
+const sessById = id => SESS.find(s => s.id === id);
+const PREP_SEC = 10;
+
+function resolveItem(item) {
+  const b = EX[item.ex];
+  const easy = !!(S.settings.easier[item.ex] && b.easier);
+  let r;
+  if (easy) {
+    r = { ...b, ...b.easier, id: item.ex, isEasy: true, baseName: b.name };
+    if (item.set && item.set.sets && !b.easier.sets) r.sets = item.set.sets;
+  } else {
+    r = { ...b, ...(item.set || {}), id: item.ex, isEasy: false };
+  }
+  delete r.easier;
+  return r;
+}
+function prescription(r) {
+  const side = r.perSide ? ' par côté' : '';
+  const main = r.mode === 'time'
+    ? (r.sets > 1 ? `${r.sets} × ${fmtDur(r.duration)}` : fmtDur(r.duration))
+    : `${r.sets} × ${r.reps} répétitions${side}`;
+  return main + (r.sets > 1 && r.rest ? ` · repos ${fmtDur(r.rest)}` : '');
+}
+function itemSeconds(r) {
+  const work = r.mode === 'time' ? r.duration : r.reps * (r.perSide ? 2 : 1) * 4;
+  return r.sets * work + (r.sets - 1) * (r.rest || 0) + PREP_SEC;
+}
+const sessionSeconds = s => s.items.reduce((a, it) => a + itemSeconds(resolveItem(it)), 0);
+
+/* ---------- Activité / régularité ---------- */
+function activeDaySet() {
+  const set = new Set();
+  S.sessions.forEach(x => set.add(dayKey(new Date(x.date))));
+  S.gym.forEach(x => set.add(x.day));
+  S.rower.forEach(x => set.add(x.day));
+  return set;
+}
+function weekDays(ref = new Date()) {
+  const d = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate());
+  const dow = (d.getDay() + 6) % 7; // lundi = 0
+  d.setDate(d.getDate() - dow);
+  return Array.from({ length: 7 }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() + i); return x; });
+}
+function kindMessage(n) {
+  if (n === 0) return 'Nouvelle semaine, page blanche. Une séance de 8 minutes suffit pour (re)lancer la machine.';
+  if (n === 1) return 'Une séance cette semaine : c’est déjà un vrai pas. La régularité se construit petit à petit.';
+  if (n < 4) return `${n} jours actifs : votre corps enregistre chaque séance. Continuez à votre rythme.`;
+  if (n < 5) return '4 jours actifs : très belle semaine. Le repos fait aussi partie du programme.';
+  return `${n} jours actifs : objectif souple atteint. Pensez à garder au moins 1 à 2 jours de repos.`;
+}
+function nextSuggested() {
+  const last = [...S.sessions].reverse().find(x => x.sessionId);
+  if (!last) return SESS[0];
+  const i = SESS.findIndex(s => s.id === last.sessionId);
+  return SESS[(i + 1) % SESS.length];
+}
+
+/* ---------- Navigation ---------- */
+const TABS = { accueil: renderHome, seance: renderSessions, salle: renderGym, suivi: renderTracking, reperes: renderSources };
+function route() {
+  let tab = (location.hash || '#accueil').slice(1);
+  if (!TABS[tab]) tab = 'accueil';
+  $$('.tabbar a').forEach(a => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  const v = $('#view');
+  v.innerHTML = TABS[tab]();
+  bindView(tab);
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+
+/* ========================= ACCUEIL ========================= */
+function renderHome() {
+  const active = activeDaySet();
+  const today = dayKey();
+  const days = weekDays();
+  const nWeek = days.filter(d => active.has(dayKey(d))).length;
+  const sug = nextSuggested();
+  const letters = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+
+  // vigilance hypo retardée : dernière activité aérobie < 48 h
+  const all = [
+    ...S.sessions.map(x => ({ t: new Date(x.date).getTime(), what: 'séance maison' })),
+    ...S.gym.map(x => ({ t: new Date(x.date).getTime(), what: 'marche inclinée' })),
+    ...S.rower.map(x => ({ t: new Date(x.date).getTime(), what: 'rameur' }))
+  ].sort((a, b) => b.t - a.t);
+  let vigil = '';
+  if (all[0] && Date.now() - all[0].t < 48 * 3600e3) {
+    const h = Math.round((Date.now() - all[0].t) / 3600e3);
+    vigil = `<div class="note warn"><p><strong>Vigilance hypoglycémie retardée</strong></p><p>Dernière activité (${esc(all[0].what)}) il y a ${h < 1 ? 'moins d’une heure' : h + ' h'}. Le risque d’hypo peut persister jusqu’à 24–48 h, surtout la nuit suivante. Gardez vos alarmes de capteur actives et du resucrage près du lit.</p></div>`;
+  }
+
+  // suggestion si douleur récente
+  const lastS = S.sessions[S.sessions.length - 1];
+  let painTip = '';
+  if (lastS && lastS.post && lastS.post.pain && lastS.post.pain.some(p => p !== 'aucune')) {
+    painTip = `<div class="note"><p>Lors de votre dernière séance, vous avez signalé une gêne (${esc(lastS.post.pain.join(', '))}). Les variantes plus simples sont là pour ça : activez-les dans l’onglet <a href="#seance">Séances</a>, sans hésiter.</p></div>`;
+  }
+
+  return `
+  <h1>Bonjour</h1>
+  ${vigil}
+  <section class="card">
+    <p class="muted" style="margin:0">Séance suggérée</p>
+    <h2 style="margin:.2em 0">${esc(sug.name)}</h2>
+    <p>${esc(sug.focus)} <span class="muted">· environ ${Math.round(sessionSeconds(sug) / 60)} min</span></p>
+    <button class="btn-primary btn-block" data-start="${sug.id}">Commencer (checklist glycémie d’abord)</button>
+    <p class="muted" style="margin:.6em 0 0;font-size:.9rem">Vous pouvez choisir une autre séance dans l’onglet Séances. Rotation proposée : A → B → C, 5 jours par semaine, à votre rythme.</p>
+  </section>
+  ${painTip}
+  <section class="card">
+    <div class="row between"><h2 style="margin:0">Cette semaine</h2><span class="muted">${nWeek} / 5 jours</span></div>
+    <div class="week" style="margin-top:10px">
+      ${days.map((d, i) => `<div class="day ${active.has(dayKey(d)) ? 'on' : ''} ${dayKey(d) === today ? 'today' : ''}" aria-label="${d.toLocaleDateString('fr-BE', { weekday: 'long' })} ${active.has(dayKey(d)) ? 'actif' : ''}">${letters[i]}</div>`).join('')}
+    </div>
+    <p style="margin-top:10px">${esc(kindMessage(nWeek))}</p>
+  </section>
+  <section class="card">
+    <h2>Avant chaque séance</h2>
+    <ul class="cues">
+      <li>Glycémie mesurée et notée (la checklist s’ouvre automatiquement).</li>
+      <li>Resucrage rapide à portée de main.</li>
+      <li>Mode Activité ou cible temporaire : selon les consignes de votre équipe.</li>
+      <li>Pod hors des zones de frottement ou d’appui.</li>
+    </ul>
+  </section>
+  ${LEGAL}`;
+}
+
+/* ========================= SÉANCES ========================= */
+function exerciseBlock(item, sessId) {
+  const r = resolveItem(item);
+  const hasEasy = !!EX[item.ex].easier;
+  return `<div class="ex">
+    <div class="ex-head">
+      <div>
+        <div class="ex-name">${esc(r.name)}</div>
+        <div class="ex-meta">${esc(prescription(r))}</div>
+        <div style="margin-top:4px"><span class="tag">${esc(EX[item.ex].equip)}</span>${r.isEasy ? '<span class="tag easy">variante plus simple</span>' : ''}</div>
+      </div>
+      ${hasEasy ? `<button class="btn-easy" data-easy="${item.ex}" aria-pressed="${r.isEasy}">${r.isEasy ? '✓ Variante simple' : 'Variante plus simple'}</button>` : ''}
+    </div>
+    <details>
+      <summary>Consignes de posture</summary>
+      <p class="muted">${esc(r.goal || EX[item.ex].goal)}</p>
+      <ul class="cues">${r.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
+      ${r.stop && r.stop.length ? `<ul class="cues stop">${r.stop.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
+      ${EX[item.ex].pod ? `<p class="note"><strong>Pod :</strong> ${esc(EX[item.ex].pod)}</p>` : ''}
+      ${r.isEasy ? `<p class="muted">Version standard : ${esc(r.baseName)}.</p>` : ''}
+    </details>
+  </div>`;
+}
+function renderSessions() {
+  return `
+  <h1>Séances maison</h1>
+  <p class="muted">8 à 12 minutes, 5 jours par semaine. Le bouton « Variante plus simple » est mémorisé pour chaque exercice : utilisez-le dès qu’une douleur lombaire ou à l’épaule apparaît.</p>
+  ${SESS.map(s => `
+    <section class="card">
+      <div class="row between"><h2 style="margin:0">${esc(s.name)}</h2><span class="muted">≈ ${Math.round(sessionSeconds(s) / 60)} min</span></div>
+      <p class="muted">${esc(s.focus)}</p>
+      ${s.items.map(it => exerciseBlock(it, s.id)).join('')}
+      <button class="btn-primary btn-block" data-start="${s.id}" style="margin-top:8px">Démarrer la séance ${s.id}</button>
+    </section>`).join('')}
+  <section class="card">
+    <h2>Principes de progression</h2>
+    <ul class="cues">
+      <li>Commencez 2 à 3 semaines avec ces volumes, même s’ils paraissent faciles : tendons et dos s’adaptent plus lentement que les muscles.</li>
+      <li>Ajoutez ensuite 1 répétition ou 5 secondes par série, une semaine sur deux, si la séance a été jugée « facile » sans douleur.</li>
+      <li>Une douleur vive, un bas du dos qui se creuse ou une épaule qui pince : on revient à la variante plus simple, sans culpabilité.</li>
+      <li>Une gêne musculaire diffuse le lendemain est normale ; une douleur articulaire ne l’est pas.</li>
+    </ul>
+  </section>`;
+}
+
+/* ========================= SALLE TRAVAIL ========================= */
+function feelLabel(f) { return { facile: 'Facile', correct: 'Correct', difficile: 'Difficile' }[f] || '—'; }
+function renderGym() {
+  const gym = [...S.gym].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
+  const rower = [...S.rower].sort((a, b) => b.date.localeCompare(a.date));
+  const last10 = rower.slice(0, 10).reverse();
+  const maxD = Math.max(1, ...last10.map(r => r.distance || 0));
+  return `
+  <h1>Salle travail</h1>
+  <section class="card">
+    <h2>Séance tapis de marche</h2>
+    <p class="muted">Repère habituel : 30 min à 5 km/h, pente 12 %. C’est un effort aérobie prolongé : la glycémie peut baisser pendant et bien après.</p>
+    <form id="gym-form" class="stack">
+      <div class="grid2">
+        <div><label for="g-day">Date</label><input type="date" id="g-day" value="${dayKey()}" required></div>
+        <div><label for="g-dur">Durée <small>(min)</small></label><input type="number" id="g-dur" inputmode="decimal" min="1" max="180" value="30" required></div>
+        <div><label for="g-speed">Vitesse <small>(km/h)</small></label><input type="number" id="g-speed" inputmode="decimal" step="0.1" min="0.5" max="15" value="5" required></div>
+        <div><label for="g-inc">Pente <small>(%)</small></label><input type="number" id="g-inc" inputmode="decimal" step="0.5" min="0" max="20" value="12" required></div>
+      </div>
+      <p id="g-calc" class="note"></p>
+      <label>Ressenti</label>
+      <div class="chips" data-group="g-feel">
+        <button type="button" class="chip" data-val="facile" aria-pressed="false">Facile</button>
+        <button type="button" class="chip" data-val="correct" aria-pressed="true">Correct</button>
+        <button type="button" class="chip" data-val="difficile" aria-pressed="false">Difficile</button>
+      </div>
+      <div class="grid2">
+        <div><label for="g-gb">Glycémie avant <small>(${unitLabel()}, facultatif)</small></label><input type="number" id="g-gb" inputmode="decimal" step="${gStep()}"></div>
+        <div><label for="g-ga">Glycémie après <small>(${unitLabel()}, facultatif)</small></label><input type="number" id="g-ga" inputmode="decimal" step="${gStep()}"></div>
+      </div>
+      <div class="grid2">
+        <div><label for="g-hr">FC moyenne <small>(bpm, facultatif)</small></label><input type="number" id="g-hr" inputmode="numeric" min="40" max="220"></div>
+        <div><label for="g-carbs">Resucrage <small>(g, facultatif)</small></label><input type="number" id="g-carbs" inputmode="numeric" min="0" max="200"></div>
+      </div>
+      <label for="g-note">Note <small>(facultatif)</small></label>
+      <input type="text" id="g-note" maxlength="200" placeholder="ex. mode Activité lancé 1 h avant, légère faim à 20 min">
+      <div class="note warn"><p>Avant de partir : resucrage dans le sac de sport, Pod hors de la ceinture ou de la bandoulière du sac, alarmes du capteur actives. Après : vigilance hypo jusqu’à 24–48 h, en particulier la nuit suivante.</p></div>
+      <button class="btn-primary btn-block" type="submit">Enregistrer la séance tapis</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Historique tapis</h2>
+    ${gym.length ? `<ul class="hist">${gym.map(g => `<li><div><strong>${fmtDate(g.day)}</strong> · ${g.duration} min · ${fmtNum(g.speed, 1)} km/h · ${fmtNum(g.incline, 1)} %<br><span class="muted">${fmtNum(g.speed * g.duration / 60, 2)} km · ≈ ${fmtNum(g.speed * g.duration / 60 * g.incline * 10)} m de dénivelé · ${feelLabel(g.feel)}${isFinite(g.gBefore) && g.gBefore ? ' · avant ' + fmtG(g.gBefore) : ''}${isFinite(g.gAfter) && g.gAfter ? ' · après ' + fmtG(g.gAfter) : ''}${g.hr ? ' · FC ' + g.hr : ''}</span>${g.note ? `<br><span class="muted">${esc(g.note)}</span>` : ''}</div><button class="del btn-ghost" data-del="gym:${g.id}" aria-label="Supprimer">Suppr.</button></li>`).join('')}</ul>` : '<p class="muted">Aucune séance enregistrée pour l’instant.</p>'}
+  </section>
+  <section class="card">
+    <h2>Suivi rameur</h2>
+    <p class="muted">Pour noter une sortie de rameur plus longue (à la maison ou au travail), en plus des séances guidées.</p>
+    <form id="row-form" class="stack">
+      <div class="grid2">
+        <div><label for="r-day">Date</label><input type="date" id="r-day" value="${dayKey()}" required></div>
+        <div><label for="r-dur">Durée <small>(min)</small></label><input type="number" id="r-dur" inputmode="decimal" step="0.5" min="1" max="120" value="10" required></div>
+        <div><label for="r-dist">Distance <small>(m)</small></label><input type="number" id="r-dist" inputmode="numeric" min="0" max="50000" placeholder="ex. 1800"></div>
+        <div><label for="r-spm">Cadence <small>(coups/min)</small></label><input type="number" id="r-spm" inputmode="numeric" min="10" max="40" placeholder="ex. 22"></div>
+      </div>
+      <p id="r-calc" class="muted"></p>
+      <label>Ressenti</label>
+      <div class="chips" data-group="r-feel">
+        <button type="button" class="chip" data-val="facile" aria-pressed="false">Facile</button>
+        <button type="button" class="chip" data-val="correct" aria-pressed="true">Correct</button>
+        <button type="button" class="chip" data-val="difficile" aria-pressed="false">Difficile</button>
+      </div>
+      <button class="btn-primary btn-block" type="submit">Enregistrer le rameur</button>
+    </form>
+    ${last10.length ? `<h3 style="margin-top:16px">Distance des 10 dernières sorties</h3><div class="bars" role="img" aria-label="Distances des dernières sorties de rameur">${last10.map(r => `<div style="height:${Math.round((r.distance || 0) / maxD * 100)}%" title="${fmtDate(r.day)}"><span>${r.distance ? fmtNum(r.distance) : '–'}</span></div>`).join('')}</div>` : ''}
+    ${rower.length ? `<ul class="hist" style="margin-top:12px">${rower.slice(0, 8).map(r => `<li><div><strong>${fmtDate(r.day)}</strong> · ${fmtNum(r.duration, 1)} min${r.distance ? ' · ' + fmtNum(r.distance) + ' m' : ''}<br><span class="muted">${r.distance ? 'allure ' + mmss(r.duration * 60 / (r.distance / 500)) + ' /500 m · ' : ''}${r.spm ? r.spm + ' coups/min · ' : ''}${feelLabel(r.feel)}</span></div><button class="del btn-ghost" data-del="rower:${r.id}" aria-label="Supprimer">Suppr.</button></li>`).join('')}</ul>` : ''}
+  </section>`;
+}
+
+/* ========================= SUIVI ========================= */
+function renderTracking() {
+  const active = activeDaySet();
+  const today = new Date(); const tk = dayKey(today);
+  // heatmap 12 semaines
+  const start = weekDays(today)[0]; start.setDate(start.getDate() - 7 * 11);
+  let cells = '';
+  for (let i = 0; i < 84; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const k = dayKey(d);
+    const fut = d > today && k !== tk;
+    cells += `<i class="${active.has(k) ? 'on' : ''} ${fut ? 'fut' : ''} ${k === tk ? 'today' : ''}" title="${fmtDate(k)}${active.has(k) ? ' · actif' : ''}"></i>`;
+  }
+  const month = today.getMonth(), year = today.getFullYear();
+  const nMonth = [...active].filter(k => { const d = parseDay(k); return d.getMonth() === month && d.getFullYear() === year; }).length;
+  const minutes = Math.round(S.sessions.reduce((a, s) => a + (s.durationSec || 0), 0) / 60 + S.gym.reduce((a, g) => a + (g.duration || 0), 0) + S.rower.reduce((a, r) => a + (r.duration || 0), 0));
+
+  const hist = [
+    ...S.sessions.map(s => ({ t: s.date, html: `<strong>Séance ${esc(s.sessionId)}</strong> · ${fmtDur(s.durationSec || 0)}${s.completed ? '' : ' · arrêtée'}<br><span class="muted">${s.pre && s.pre.glucose ? 'avant ' + fmtG(s.pre.glucose) : ''}${s.post && s.post.glucose ? ' · après ' + fmtG(s.post.glucose) : ''}${s.post && s.post.carbs ? ' · resucrage ' + s.post.carbs + ' g' : ''}${s.post && s.post.feel ? ' · ' + feelLabel(s.post.feel) : ''}${s.post && s.post.pain && s.post.pain.length ? ' · douleur : ' + esc(s.post.pain.join(', ')) : ''}${s.easierUsed && s.easierUsed.length ? ' · ' + s.easierUsed.length + ' variante(s) simple(s)' : ''}</span>${s.post && s.post.note ? `<br><span class="muted">${esc(s.post.note)}</span>` : ''}`, del: 'sessions:' + s.id })),
+    ...S.gym.map(g => ({ t: g.date, html: `<strong>Tapis</strong> · ${g.duration} min · ${fmtNum(g.speed, 1)} km/h · ${fmtNum(g.incline, 1)} %`, del: 'gym:' + g.id })),
+    ...S.rower.map(r => ({ t: r.date, html: `<strong>Rameur</strong> · ${fmtNum(r.duration, 1)} min${r.distance ? ' · ' + fmtNum(r.distance) + ' m' : ''}`, del: 'rower:' + r.id }))
+  ].sort((a, b) => b.t.localeCompare(a.t)).slice(0, 30);
+
+  const health = [...S.health].sort((a, b) => b.day.localeCompare(a.day)).slice(0, 14);
+
+  return `
+  <h1>Suivi</h1>
+  <section class="card">
+    <h2>Régularité</h2>
+    <div class="grid2">
+      <div class="kpi"><b>${nMonth}</b><span>jours actifs ce mois-ci</span></div>
+      <div class="kpi"><b>${minutes}</b><span>minutes d’activité notées au total</span></div>
+    </div>
+    <h3 style="margin-top:14px">12 dernières semaines</h3>
+    <div class="heat" aria-label="Calendrier des jours actifs">${cells}</div>
+    <div class="legend"><span><i style="background:var(--accent)"></i>actif</span><span><i style="background:#232a33"></i>repos</span><span class="muted">Lignes : lundi → dimanche</span></div>
+    <p style="margin-top:10px">Pas de série à « casser » ici : les jours de repos sont utiles, et chaque semaine repart à zéro. Ce qui compte, c’est la tendance sur plusieurs semaines.</p>
+  </section>
+
+  <section class="card">
+    <h2>Historique</h2>
+    ${hist.length ? `<ul class="hist">${hist.map(h => `<li><div><span class="muted">${fmtDateTime(h.t)}</span><br>${h.html}</div><button class="del btn-ghost" data-del="${h.del}" aria-label="Supprimer">Suppr.</button></li>`).join('')}</ul>` : '<p class="muted">Votre historique apparaîtra ici après votre première séance.</p>'}
+  </section>
+
+  <section class="card" id="health">
+    <h2>Données Apple Santé</h2>
+    <div class="note warn"><p><strong>Limite technique :</strong> une application web (PWA) ne peut pas lire HealthKit ni les données de l’Apple Watch, ni directement, ni en arrière-plan. La seule voie est d’exporter vos données avec l’app <strong>Raccourcis</strong> d’iOS (fichier JSON ou texte copié), puis de les importer ici. Rien n’est envoyé sur Internet.</p></div>
+    <label for="h-file">Importer un fichier JSON ou texte</label>
+    <input type="file" id="h-file" accept=".json,.txt,application/json,text/plain">
+    <label for="h-text">… ou coller le contenu copié depuis Raccourcis</label>
+    <textarea id="h-text" placeholder='{"date":"2026-12-24","steps":8432,"activeEnergyKcal":412,"workoutMinutes":30,"workoutKcal":210,"heartRateAvg":112}'></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn-primary" id="h-parse">Analyser et afficher l’aperçu</button>
+      <button id="h-manual-toggle">Saisie manuelle rapide</button>
+    </div>
+    <div id="h-preview"></div>
+    <form id="h-manual" class="stack" hidden>
+      <h3 style="margin-top:14px">Saisie manuelle rapide</h3>
+      <div class="grid2">
+        <div><label for="m-day">Date</label><input type="date" id="m-day" value="${dayKey()}" required></div>
+        <div><label for="m-steps">Pas</label><input type="number" id="m-steps" inputmode="numeric" min="0"></div>
+        <div><label for="m-energy">Énergie active <small>(kcal)</small></label><input type="number" id="m-energy" inputmode="numeric" min="0"></div>
+        <div><label for="m-wmin">Entraînement <small>(min)</small></label><input type="number" id="m-wmin" inputmode="numeric" min="0"></div>
+        <div><label for="m-wkcal">Calories entraînement <small>(kcal)</small></label><input type="number" id="m-wkcal" inputmode="numeric" min="0"></div>
+        <div><label for="m-hr">FC moyenne <small>(bpm)</small></label><input type="number" id="m-hr" inputmode="numeric" min="30" max="220"></div>
+      </div>
+      <button class="btn-primary btn-block" type="submit">Enregistrer ces valeurs</button>
+    </form>
+    <details style="margin-top:12px">
+      <summary>Créer le Raccourci iOS (environ 5 minutes)</summary>
+      <ol class="cues">
+        <li>Ouvrez l’app <strong>Raccourcis</strong> → « + » pour un nouveau raccourci.</li>
+        <li>Ajoutez l’action <strong>Rechercher des échantillons de santé</strong> : type « Nombre de pas », date « aujourd’hui ». Puis <strong>Calculer les statistiques</strong> → Somme.</li>
+        <li>Répétez pour « Énergie active » (Somme), « Fréquence cardiaque » (Moyenne) ; pour les entraînements, utilisez « Minutes d’exercice » (Somme) si disponible.</li>
+        <li>Ajoutez l’action <strong>Texte</strong> et composez le modèle ci-dessous en insérant chaque résultat comme variable.</li>
+        <li>Terminez par <strong>Copier dans le presse-papiers</strong> (ou <strong>Enregistrer le fichier</strong> dans Fichiers).</li>
+        <li>Lancez le raccourci, revenez ici, collez dans la zone ci-dessus, puis « Analyser ».</li>
+      </ol>
+      <p>Modèle de texte (JSON) :</p>
+      <pre style="white-space:pre-wrap;background:#0c0f13;padding:10px;border-radius:10px;border:1px solid var(--line);font-size:.85rem">{"date":"AAAA-MM-JJ","steps":0,"activeEnergyKcal":0,"workoutMinutes":0,"workoutKcal":0,"heartRateAvg":0}</pre>
+      <p class="muted">Formats aussi acceptés : une liste de jours <code>[{…},{…}]</code>, des noms de champs en français (pas, énergie active, fc moyenne…), ou des lignes simples « Pas : 8 432 ».</p>
+    </details>
+    ${health.length ? `<h3 style="margin-top:16px">Données enregistrées (14 derniers jours)</h3>
+      <div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Pas</th><th>Énergie act.</th><th>Entr.</th><th>FC moy.</th><th></th></tr></thead><tbody>
+      ${health.map(h => `<tr><td>${fmtDate(h.day)}</td><td>${fmtNum(h.steps)}</td><td>${isFinite(h.activeEnergy) ? fmtNum(h.activeEnergy) + ' kcal' : '—'}</td><td>${isFinite(h.workoutMin) ? fmtNum(h.workoutMin) + ' min' : '—'}${isFinite(h.workoutKcal) ? '<br><small>' + fmtNum(h.workoutKcal) + ' kcal</small>' : ''}</td><td>${isFinite(h.hrAvg) ? fmtNum(h.hrAvg) : '—'}</td><td><button class="del btn-ghost" data-del="health:${h.id}" aria-label="Supprimer">×</button></td></tr>`).join('')}
+      </tbody></table></div>` : ''}
+  </section>
+
+  <section class="card">
+    <h2>Données & réglages</h2>
+    <label for="set-unit">Unité de glycémie</label>
+    <select id="set-unit"><option value="mgdl" ${S.settings.unit === 'mgdl' ? 'selected' : ''}>mg/dL</option><option value="mmol" ${S.settings.unit === 'mmol' ? 'selected' : ''}>mmol/L</option></select>
+    <label class="check"><input type="checkbox" id="set-sound" ${S.settings.sound ? 'checked' : ''}> Bips sonores du minuteur</label>
+    <label class="check"><input type="checkbox" id="set-vib" ${S.settings.vibrate ? 'checked' : ''}> Vibrations (si le téléphone le permet)</label>
+    <p class="muted">Toutes vos données restent dans ce téléphone (stockage local du navigateur). Aucune donnée nominative n’est envoyée à un serveur. Si vous effacez les données du navigateur ou désinstallez l’app, elles disparaissent : faites une sauvegarde de temps en temps.</p>
+    <div class="row">
+      <button id="exp">Exporter une sauvegarde</button>
+      <label class="btn" for="imp" style="margin:0;font-weight:400">Restaurer une sauvegarde</label>
+      <input type="file" id="imp" accept=".json,application/json" hidden>
+    </div>
+    <button class="btn-danger btn-block" id="wipe" style="margin-top:10px">Effacer toutes les données</button>
+  </section>`;
+}
+
+/* ========================= SOURCES & REPÈRES ========================= */
+function renderSources() {
+  const g = v => fmtG(v);
+  return `
+  <h1>Sources & repères</h1>
+  ${LEGAL}
+  <section class="card" style="margin-top:14px">
+    <h2>Repères glycémie avant l’effort</h2>
+    <p class="muted">D’après le consensus international sur l’exercice et le diabète de type 1 (Riddell et al., 2017), repris par l’ADA. Votre équipe peut vous donner des seuils personnalisés : ce sont eux qui priment.</p>
+    <table>
+      <tr><th>Glycémie</th><th>Repère général</th></tr>
+      <tr><td>&lt; ${g(70)}</td><td>Ne pas commencer. Traiter l’hypo, re-mesurer.</td></tr>
+      <tr><td>${g(70)} – ${g(89)}</td><td>Glucides (≈ 10–20 g) et différer l’effort.</td></tr>
+      <tr><td>${g(90)} – ${g(125)}</td><td>Petite collation (≈ 10 g) souvent conseillée avant un cardio.</td></tr>
+      <tr><td>${g(126)} – ${g(180)}</td><td>Zone de départ la plus souvent visée.</td></tr>
+      <tr><td>${g(181)} – ${g(270)}</td><td>Effort possible ; cétones si hausse inexpliquée.</td></tr>
+      <tr><td>&gt; ${g(270)}</td><td>Vérifier les cétones. ≥ 1,5 mmol/L : pas d’exercice.</td></tr>
+    </table>
+    <p style="margin-top:10px"><strong>Hypo retardée :</strong> après un effort, surtout aérobie (rameur, marche inclinée), la sensibilité à l’insuline reste augmentée et le risque d’hypoglycémie persiste jusqu’à 24–48 h, notamment la nuit suivante. Parlez avec votre équipe d’une éventuelle collation du soir ou d’un réglage nocturne.</p>
+    <p><strong>Ordre des exercices :</strong> faire le renforcement avant le cardio tend à limiter la baisse de glycémie pendant la séance ; un effort court et intense peut au contraire la faire monter temporairement.</p>
+  </section>
+  <section class="card">
+    <h2>Omnipod : rappels pratiques</h2>
+    <ul class="cues">
+      <li><strong>Omnipod 5 :</strong> la fonction <em>Activité</em> relève la cible et réduit l’insuline automatisée ; le guide utilisateur recommande de l’activer en avance (souvent 1 à 2 h avant). <strong>Omnipod DASH :</strong> débit basal temporaire selon votre plan. Le moment et le réglage se décident avec votre équipe.</li>
+      <li><strong>Placement du Pod :</strong> évitez les zones de frottement ou d’appui pendant la séance : bas du ventre (écrasé par les cuisses au rameur), ligne de ceinture, sangle de sac, zone en contact avec le sol ou la barre.</li>
+      <li>La transpiration peut décoller l’adhésif : séchez bien la peau à la pose ; un patch de maintien peut aider.</li>
+      <li>Glycémie élevée inexpliquée avant le sport : pensez au Pod (canule, occlusion) et aux cétones avant de « corriger et y aller ».</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Mots de posture utilisés</h2>
+    <ul class="cues">
+      <li><strong>Bassin rétroversé :</strong> rentrer légèrement le coccyx vers l’avant, comme pour aplatir le bas du dos. Fessiers et bas des abdos se contractent.</li>
+      <li><strong>Gainage :</strong> côtes rentrées, ventre ferme sans bloquer la respiration, tronc « en un seul bloc ».</li>
+      <li><strong>Omoplates basses :</strong> épaules loin des oreilles, comme pour mettre les omoplates dans les poches arrière.</li>
+      <li><strong>Stop si le bas du dos creuse :</strong> si une cambrure apparaît, l’exercice est trop difficile ou l’amplitude trop grande.</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Ventre plat : ce qui compte vraiment</h2>
+    <p>Les exercices abdominaux renforcent la sangle et améliorent la posture, mais ils ne font pas fondre la graisse « localement ». La diminution de la graisse abdominale dépend surtout de l’<strong>équilibre alimentaire</strong> (sans régime restrictif, en lien avec votre diabétologue ou diététicien·ne), du <strong>sommeil</strong> (7 à 9 h), de l’activité quotidienne (pas, marche) et de la <strong>régularité</strong> sur des mois.</p>
+  </section>
+  <section class="card">
+    <h2>Références utilisées</h2>
+    <ul class="cues">
+      <li><strong>ADA / EASD</strong> — Holt RIG et al. <em>The management of type 1 diabetes in adults. A consensus report by the ADA and the EASD</em>. Diabetes Care, 2021. <a href="https://doi.org/10.2337/dci21-0043" target="_blank" rel="noopener">doi:10.2337/dci21-0043</a></li>
+      <li><strong>Consensus exercice & DT1</strong> — Riddell MC et al. <em>Exercise management in type 1 diabetes: a consensus statement</em>. Lancet Diabetes Endocrinol, 2017. <a href="https://doi.org/10.1016/S2213-8587(17)30014-1" target="_blank" rel="noopener">doi:10.1016/S2213-8587(17)30014-1</a></li>
+      <li><strong>ADA</strong> — Colberg SR et al. <em>Physical Activity/Exercise and Diabetes: A Position Statement of the ADA</em>. Diabetes Care, 2016. <a href="https://doi.org/10.2337/dc16-1728" target="_blank" rel="noopener">doi:10.2337/dc16-1728</a></li>
+      <li><strong>ADA</strong> — <em>Standards of Care in Diabetes</em>, section « Facilitating Positive Health Behaviors » (mise à jour annuelle). <a href="https://professional.diabetes.org/standards-of-care" target="_blank" rel="noopener">professional.diabetes.org</a></li>
+      <li><strong>ACSM</strong> — <em>Progression Models in Resistance Training for Healthy Adults</em> (position stand), Med Sci Sports Exerc, 2009. <a href="https://doi.org/10.1249/MSS.0b013e3181915670" target="_blank" rel="noopener">doi:10.1249/MSS.0b013e3181915670</a> ; et les <em>ACSM’s Guidelines for Exercise Testing and Prescription</em>.</li>
+      <li><strong>ExRx.net</strong> — fiches de biomécanique des exercices (roue abdominale, suspension, tirage scapulaire, dead bug, bird dog, pont fessier). <a href="https://exrx.net/" target="_blank" rel="noopener">exrx.net</a></li>
+      <li><strong>Omnipod (Insulet)</strong> — guides utilisateur officiels Omnipod 5 et Omnipod DASH (fonction Activité, débit basal temporaire, sites de pose). <a href="https://www.omnipod.com/" target="_blank" rel="noopener">omnipod.com</a></li>
+    </ul>
+    <p class="muted">Les liens s’ouvrent quand vous êtes en ligne ; le reste de l’application fonctionne hors-ligne.</p>
+  </section>
+  <section class="card flat">
+    <p class="muted">Application de bien-être, non dispositif médical. Elle ne remplace ni un avis médical, ni votre plan de traitement. En cas de malaise, douleur thoracique, essoufflement inhabituel ou hypo sévère : arrêtez et appelez les secours (112).</p>
+  </section>`;
+}
+
+/* ========================= Liaison des vues ========================= */
+function bindChips(root = document) {
+  $$('.chips', root).forEach(group => {
+    const multi = group.dataset.multi === '1';
+    group.addEventListener('click', e => {
+      const b = e.target.closest('.chip'); if (!b) return;
+      if (multi) {
+        const v = b.dataset.val;
+        if (v === 'aucune') { $$('.chip', group).forEach(c => c.setAttribute('aria-pressed', c === b ? 'true' : 'false')); return; }
+        b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+        const none = $('.chip[data-val="aucune"]', group); if (none) none.setAttribute('aria-pressed', 'false');
+      } else {
+        $$('.chip', group).forEach(c => c.setAttribute('aria-pressed', c === b ? 'true' : 'false'));
+      }
+    });
+  });
+}
+const chipVal = (root, name) => { const c = $(`.chips[data-group="${name}"] .chip[aria-pressed="true"]`, root); return c ? c.dataset.val : null; };
+const chipVals = (root, name) => $$(`.chips[data-group="${name}"] .chip[aria-pressed="true"]`, root).map(c => c.dataset.val);
+
+function bindView(tab) {
+  const v = $('#view');
+  bindChips(v);
+  $$('[data-start]', v).forEach(b => b.addEventListener('click', () => openChecklist(b.dataset.start)));
+  $$('[data-easy]', v).forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.easy;
+    S.settings.easier[id] = !S.settings.easier[id]; save();
+    toast(S.settings.easier[id] ? 'Variante plus simple activée pour cet exercice.' : 'Version standard rétablie.');
+    const y = window.scrollY; route(); window.scrollTo(0, y);
+  }));
+  $$('[data-del]', v).forEach(b => b.addEventListener('click', () => {
+    const [coll, id] = b.dataset.del.split(':');
+    if (!confirm('Supprimer cette entrée ? Cette action est définitive.')) return;
+    S[coll] = S[coll].filter(x => x.id !== id); save();
+    const y = window.scrollY; route(); window.scrollTo(0, y);
+  }));
+
+  if (tab === 'salle') bindGym(v);
+  if (tab === 'suivi') bindTracking(v);
+}
+
+function bindGym(v) {
+  const calc = () => {
+    const d = num($('#g-dur').value), s = num($('#g-speed').value), inc = num($('#g-inc').value);
+    const km = s * d / 60;
+    $('#g-calc').innerHTML = isFinite(km) ? `Distance estimée : <strong>${fmtNum(km, 2)} km</strong> · dénivelé positif ≈ <strong>${fmtNum(km * inc * 10)} m</strong>` : '';
+  };
+  ['#g-dur', '#g-speed', '#g-inc'].forEach(s => $(s).addEventListener('input', calc)); calc();
+  $('#gym-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const day = $('#g-day').value || dayKey();
+    S.gym.push({
+      id: uid(), day, date: new Date(parseDay(day).setHours(12)).toISOString(),
+      duration: num($('#g-dur').value), speed: num($('#g-speed').value), incline: num($('#g-inc').value),
+      feel: chipVal(v, 'g-feel'), gBefore: toMgdl($('#g-gb').value), gAfter: toMgdl($('#g-ga').value),
+      hr: num($('#g-hr').value) || null, carbs: num($('#g-carbs').value) || null, note: $('#g-note').value.trim()
+    });
+    if (day === dayKey()) S.gym[S.gym.length - 1].date = new Date().toISOString();
+    save(); toast('Séance tapis enregistrée. Pensez à la vigilance hypo cette nuit.'); route();
+  });
+  const rcalc = () => {
+    const d = num($('#r-dur').value), m = num($('#r-dist').value);
+    $('#r-calc').textContent = d > 0 && m > 0 ? `Allure moyenne : ${mmss(d * 60 / (m / 500))} pour 500 m` : '';
+  };
+  ['#r-dur', '#r-dist'].forEach(s => $(s).addEventListener('input', rcalc));
+  $('#row-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const day = $('#r-day').value || dayKey();
+    S.rower.push({
+      id: uid(), day, date: day === dayKey() ? new Date().toISOString() : new Date(parseDay(day).setHours(12)).toISOString(),
+      duration: num($('#r-dur').value), distance: num($('#r-dist').value) || null, spm: num($('#r-spm').value) || null, feel: chipVal(v, 'r-feel')
+    });
+    save(); toast('Sortie de rameur enregistrée.'); route();
+  });
+}
+
+/* ---------- Import Apple Santé ---------- */
+const normKey = k => String(k).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+const KEYMAP = {
+  date: ['date', 'jour', 'day', 'startdate', 'datejour'],
+  steps: ['steps', 'pas', 'stepcount', 'nombredepas', 'nbpas', 'step'],
+  activeEnergy: ['activeenergy', 'activeenergykcal', 'energieactive', 'energieactivekcal', 'activeenergyburned', 'caloriesactives', 'activecalories', 'activekcal'],
+  workoutMin: ['workoutminutes', 'workoutmin', 'workoutduration', 'dureeentrainement', 'dureedentrainement', 'exerciseminutes', 'minutesdexercice', 'minutesexercice', 'appleexercisetime', 'entrainementmin'],
+  workoutKcal: ['workoutkcal', 'workoutcalories', 'workoutenergy', 'caloriesentrainement', 'energieentrainement', 'entrainementkcal'],
+  hrAvg: ['heartrateavg', 'averageheartrate', 'avgheartrate', 'heartrate', 'fcmoyenne', 'frequencecardiaquemoyenne', 'frequencecardiaque', 'fc', 'hr', 'bpm']
+};
+const KEYLOOKUP = {}; Object.entries(KEYMAP).forEach(([f, arr]) => arr.forEach(a => KEYLOOKUP[a] = f));
+function parseDuration(v) {
+  if (typeof v === 'string' && /^\d{1,2}:\d{2}(:\d{2})?$/.test(v.trim())) {
+    const p = v.trim().split(':').map(Number);
+    return p.length === 3 ? p[0] * 60 + p[1] + p[2] / 60 : p[0] + p[1] / 60;
+  }
+  return num(v);
+}
+function normDate(v) {
+  if (!v) return null;
+  const s = String(v).trim();
+  let m = s.match(/(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = s.match(/(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})/); if (m) return `${m[3]}-${z2(m[2])}-${z2(m[1])}`;
+  const d = new Date(s); return isNaN(d) ? null : dayKey(d);
+}
+function normRecord(obj) {
+  const r = { day: null };
+  const walk = (o) => {
+    Object.entries(o).forEach(([k, v]) => {
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        // ex. {"steps":{"value":8432}} ou {"heartRate":{"avg":110}}
+        const f = KEYLOOKUP[normKey(k)];
+        if (f && f !== 'date') { const inner = v.value ?? v.avg ?? v.average ?? v.qty ?? v.sum; if (inner !== undefined) { r[f] = f === 'workoutMin' ? parseDuration(inner) : num(inner); return; } }
+        walk(v); return;
+      }
+      const f = KEYLOOKUP[normKey(k)];
+      if (!f) return;
+      if (f === 'date') r.day = normDate(v);
+      else r[f] = f === 'workoutMin' ? parseDuration(v) : num(v);
+    });
+  };
+  walk(obj);
+  return r;
+}
+function parseHealthInput(text) {
+  text = String(text || '').trim();
+  if (!text) throw new Error('Aucun contenu à analyser.');
+  let records = [];
+  let data = null;
+  try { data = JSON.parse(text); } catch (e) { /* pas du JSON */ }
+  if (data !== null) {
+    let arr = Array.isArray(data) ? data
+      : Array.isArray(data.data) ? data.data
+      : Array.isArray(data.days) ? data.days
+      : Array.isArray(data.jours) ? data.jours
+      : [data];
+    records = arr.filter(x => x && typeof x === 'object').map(normRecord);
+  } else {
+    // lignes « clé : valeur »
+    const obj = {};
+    text.split(/\r?\n|;/).forEach(line => {
+      const m = line.match(/^\s*([^:=]+?)\s*[:=]\s*(.+)\s*$/); if (m) obj[m[1]] = m[2];
+    });
+    if (!Object.keys(obj).length) throw new Error('Format non reconnu. Utilisez le modèle JSON ou des lignes « Pas : 8432 ».');
+    records = [normRecord(obj)];
+  }
+  const fields = ['steps', 'activeEnergy', 'workoutMin', 'workoutKcal', 'hrAvg'];
+  records = records.map(r => {
+    const o = { day: r.day || dayKey() };
+    fields.forEach(f => { o[f] = isFinite(r[f]) ? r[f] : NaN; });
+    return o;
+  }).filter(r => fields.some(f => isFinite(r[f])));
+  if (!records.length) throw new Error('Aucune valeur reconnue (pas, énergie active, entraînement, fréquence cardiaque).');
+  // contrôles de vraisemblance
+  records.forEach(r => {
+    r.warn = [];
+    if (r.steps > 100000) r.warn.push('pas très élevés');
+    if (r.hrAvg && (r.hrAvg < 30 || r.hrAvg > 220)) r.warn.push('FC improbable');
+    if (r.activeEnergy > 6000) r.warn.push('énergie improbable');
+  });
+  return records;
+}
+let pendingHealth = null;
+function showHealthPreview(records) {
+  pendingHealth = records;
+  const exists = new Set(S.health.map(h => h.day));
+  $('#h-preview').innerHTML = `
+    <h3 style="margin-top:14px">Aperçu avant enregistrement</h3>
+    <div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Pas</th><th>Énergie active</th><th>Entraînement</th><th>FC moy.</th></tr></thead><tbody>
+    ${records.map(r => `<tr><td>${fmtDate(r.day)}${exists.has(r.day) ? '<br><small class="muted">remplacera l’existant</small>' : ''}${r.warn.length ? `<br><small style="color:var(--warn)">${esc(r.warn.join(', '))}</small>` : ''}</td><td>${fmtNum(r.steps)}</td><td>${isFinite(r.activeEnergy) ? fmtNum(r.activeEnergy) + ' kcal' : '—'}</td><td>${isFinite(r.workoutMin) ? fmtNum(r.workoutMin) + ' min' : '—'}${isFinite(r.workoutKcal) ? ' · ' + fmtNum(r.workoutKcal) + ' kcal' : ''}</td><td>${isFinite(r.hrAvg) ? fmtNum(r.hrAvg) + ' bpm' : '—'}</td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="muted">Vérifiez les valeurs. Rien n’est enregistré tant que vous ne confirmez pas.</p>
+    <div class="row"><button class="btn-primary" id="h-save">Enregistrer ${records.length > 1 ? 'ces ' + records.length + ' jours' : 'ce jour'}</button><button id="h-cancel">Annuler</button></div>`;
+  $('#h-save').addEventListener('click', () => {
+    pendingHealth.forEach(r => upsertHealth(r, 'Raccourcis'));
+    save(); pendingHealth = null; toast('Données Apple Santé enregistrées localement.'); route(); location.hash = '#suivi';
+  });
+  $('#h-cancel').addEventListener('click', () => { pendingHealth = null; $('#h-preview').innerHTML = ''; });
+}
+function upsertHealth(r, source) {
+  const ex = S.health.find(h => h.day === r.day);
+  const clean = { day: r.day, steps: r.steps, activeEnergy: r.activeEnergy, workoutMin: r.workoutMin, workoutKcal: r.workoutKcal, hrAvg: r.hrAvg, source };
+  if (ex) Object.keys(clean).forEach(k => { if (k === 'day' || k === 'source' || isFinite(clean[k])) ex[k] = clean[k]; });
+  else S.health.push({ id: uid(), ...clean });
+}
+
+function bindTracking(v) {
+  $('#h-file').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    if (f.size > 5e6) { toast('Fichier trop volumineux (> 5 Mo).'); return; }
+    const rd = new FileReader();
+    rd.onload = () => { $('#h-text').value = rd.result; $('#h-parse').click(); };
+    rd.readAsText(f);
+  });
+  $('#h-parse').addEventListener('click', () => {
+    try { showHealthPreview(parseHealthInput($('#h-text').value)); }
+    catch (err) { $('#h-preview').innerHTML = `<div class="note danger"><p>${esc(err.message)}</p></div>`; }
+  });
+  $('#h-manual-toggle').addEventListener('click', () => { const f = $('#h-manual'); f.hidden = !f.hidden; if (!f.hidden) $('#m-steps').focus(); });
+  $('#h-manual').addEventListener('submit', e => {
+    e.preventDefault();
+    const r = { day: $('#m-day').value || dayKey(), steps: num($('#m-steps').value), activeEnergy: num($('#m-energy').value), workoutMin: num($('#m-wmin').value), workoutKcal: num($('#m-wkcal').value), hrAvg: num($('#m-hr').value) };
+    if (!['steps', 'activeEnergy', 'workoutMin', 'workoutKcal', 'hrAvg'].some(k => isFinite(r[k]))) { toast('Saisissez au moins une valeur.'); return; }
+    upsertHealth(r, 'manuel'); save(); toast('Valeurs enregistrées.'); route();
+  });
+  $('#set-unit').addEventListener('change', e => { S.settings.unit = e.target.value; save(); toast('Unité : ' + unitLabel()); });
+  $('#set-sound').addEventListener('change', e => { S.settings.sound = e.target.checked; save(); });
+  $('#set-vib').addEventListener('change', e => { S.settings.vibrate = e.target.checked; save(); });
+  $('#exp').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify({ app: 'sangle-t1d', version: 1, exportedAt: new Date().toISOString(), data: S }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `sangle-sauvegarde-${dayKey()}.json`;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  });
+  $('#imp').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const j = JSON.parse(rd.result); const d = j.data || j;
+        if (!d.settings || !Array.isArray(d.sessions)) throw new Error();
+        if (!confirm('Remplacer toutes les données actuelles par cette sauvegarde ?')) return;
+        localStorage.setItem(STORE_KEY, JSON.stringify(d)); S = load(); toast('Sauvegarde restaurée.'); route();
+      } catch (err) { toast('Fichier de sauvegarde invalide.'); }
+    };
+    rd.readAsText(f);
+  });
+  $('#wipe').addEventListener('click', () => {
+    if (!confirm('Effacer définitivement toutes les séances, mesures et réglages de ce téléphone ?')) return;
+    if (!confirm('Dernière confirmation : cette action est irréversible. Continuer ?')) return;
+    localStorage.removeItem(STORE_KEY); S = defaultState(); S.settings.disclaimerAccepted = true; save(); toast('Données effacées.'); route();
+  });
+}
+
+/* ========================= CHECKLIST PRÉ-SÉANCE ========================= */
+function showOverlay(html) {
+  const o = $('#overlay'); o.innerHTML = `<div class="wrap">${html}</div>`; o.hidden = false; o.scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+}
+function hideOverlay() { const o = $('#overlay'); o.hidden = true; o.innerHTML = ''; document.body.style.overflow = ''; }
+
+function openChecklist(sessId) {
+  const s = sessById(sessId);
+  showOverlay(`
+    <div class="row between"><h1 style="margin:0">Checklist avant la séance</h1><button class="btn-ghost" id="ck-cancel" aria-label="Fermer">✕</button></div>
+    <p class="muted">${esc(s.name)} · environ ${Math.round(sessionSeconds(s) / 60)} min. Checklist non médicale : elle vous aide à appliquer le plan défini avec votre équipe.</p>
+    <section class="card">
+      <label for="ck-g">Glycémie de départ <small>(capteur ou glycémie capillaire)</small></label>
+      <div class="input-unit"><input type="number" id="ck-g" inputmode="decimal" step="${gStep()}" min="0" placeholder="${S.settings.unit === 'mmol' ? 'ex. 7,8' : 'ex. 140'}" required><span>${unitLabel()}</span></div>
+      <label>Tendance <small>(flèche du capteur)</small></label>
+      <div class="chips" data-group="ck-trend">
+        <button type="button" class="chip" data-val="up" aria-pressed="false">↗ Monte</button>
+        <button type="button" class="chip" data-val="flat" aria-pressed="false">→ Stable</button>
+        <button type="button" class="chip" data-val="down" aria-pressed="false">↘ Baisse</button>
+        <button type="button" class="chip" data-val="unknown" aria-pressed="true">Je ne sais pas</button>
+      </div>
+      <div id="ck-band"></div>
+      <div id="ck-ket-wrap" hidden>
+        <label for="ck-k">Cétonémie <small>(mmol/L, lecteur de cétones)</small></label>
+        <input type="number" id="ck-k" inputmode="decimal" step="0.1" min="0" placeholder="ex. 0,3">
+        <div id="ck-kband"></div>
+      </div>
+    </section>
+    <section class="card">
+      <label class="check req"><input type="checkbox" id="ck-sugar"> <span>Mon <strong>resucrage rapide</strong> est à portée de main (comprimés de glucose, jus, gel… environ 15–20 g).</span></label>
+      <label class="check req"><input type="checkbox" id="ck-mode"> <span><strong>Mode Activité / cible temporaire :</strong> j’ai appliqué les consignes de mon équipe médicale (ou elles ne s’appliquent pas pour cette séance courte).</span></label>
+      <label class="check req"><input type="checkbox" id="ck-pod"> <span>Mon <strong>Pod</strong> n’est pas sur une zone de frottement ou d’appui direct pour cette séance${s.items.some(i => i.ex.startsWith('rameur')) ? ' (rameur : attention au bas du ventre, écrasé par les cuisses)' : ''}.</span></label>
+      <label class="check"><input type="checkbox" id="ck-cgm"> <span>Capteur et alarmes actifs, téléphone ou lecteur à proximité.</span></label>
+    </section>
+    <details class="card"><summary>Rappel : quand vérifier les cétones ?</summary>
+      <p>Si la glycémie est élevée (au-delà d’environ ${fmtG(250)} à ${fmtG(270)}) et surtout si c’est inexpliqué, vérifiez les cétones avant un effort intense. Cétones ≥ 1,5 mmol/L : pas d’exercice. Pensez aussi à un problème de Pod (canule, occlusion).</p>
+    </details>
+    ${LEGAL}
+    <div id="ck-why" class="muted" style="margin:12px 0 6px;font-size:.92rem"></div>
+    <button class="btn-primary btn-block" id="ck-go" disabled>Commencer la séance</button>
+    <button class="btn-ghost btn-block" id="ck-later" style="margin-top:8px">Reporter la séance</button>
+  `);
+  const o = $('#overlay .wrap');
+  bindChips(o);
+  const update = () => {
+    const g = toMgdl($('#ck-g').value);
+    const trend = chipVal(o, 'ck-trend');
+    const band = preBand(g, trend);
+    $('#ck-band').innerHTML = noteHTML(band);
+    const needK = band && band.needKetones;
+    $('#ck-ket-wrap').hidden = !needK && !(isFinite(g) && g > 250);
+    const k = num($('#ck-k').value);
+    const kb = !$('#ck-ket-wrap').hidden ? ketoneBand(k) : null;
+    $('#ck-kband').innerHTML = noteHTML(kb);
+    const why = [];
+    if (!isFinite(g) || g <= 0) why.push('saisir la glycémie');
+    if (band && band.block) why.push('traiter l’hypoglycémie et re-mesurer');
+    if (needK && !isFinite(k)) why.push('saisir la cétonémie (glycémie > ' + fmtG(270) + ')');
+    if (kb && kb.block) why.push('cétones à corriger avant tout effort');
+    if (!$('#ck-sugar').checked) why.push('confirmer le resucrage');
+    if (!$('#ck-mode').checked) why.push('confirmer le mode Activité / consignes');
+    if (!$('#ck-pod').checked) why.push('vérifier le placement du Pod');
+    $('#ck-go').disabled = why.length > 0;
+    $('#ck-why').textContent = why.length ? 'Pour commencer : ' + why.join(' · ') + '.' : 'Tout est prêt. Bonne séance !';
+  };
+  o.addEventListener('input', update); o.addEventListener('change', update); o.addEventListener('click', e => { if (e.target.closest('.chip')) setTimeout(update, 0); });
+  update();
+  $('#ck-cancel').addEventListener('click', hideOverlay);
+  $('#ck-later').addEventListener('click', () => { hideOverlay(); toast('Séance reportée. Aucune culpabilité : la santé d’abord.'); });
+  $('#ck-go').addEventListener('click', () => {
+    unlockAudio();
+    const pre = {
+      glucose: toMgdl($('#ck-g').value), trend: chipVal(o, 'ck-trend'),
+      ketones: $('#ck-ket-wrap').hidden ? null : (num($('#ck-k').value) || null),
+      checks: { sugar: true, mode: true, pod: true, cgm: $('#ck-cgm').checked }
+    };
+    startPlayer(sessId, pre);
+  });
+  setTimeout(() => $('#ck-g').focus(), 50);
+}
+
+/* ========================= LECTEUR / MINUTEUR ========================= */
+let actx = null, P = null, wakeLock = null;
+function unlockAudio() {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; }
+}
+function beep(freq = 880, dur = 0.12, vol = 0.25) {
+  if (!S.settings.sound || !actx) return;
+  try {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.value = freq; o.connect(g); g.connect(actx.destination);
+    const t = actx.currentTime; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) { /* ignore */ }
+}
+const vib = p => { if (S.settings.vibrate && navigator.vibrate) navigator.vibrate(p); };
+async function lockScreen() { try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { wakeLock = null; } }
+function unlockScreen() { try { wakeLock && wakeLock.release(); } catch (e) { } wakeLock = null; }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P && !P.finished) lockScreen(); });
+
+function startPlayer(sessId, pre) {
+  const s = sessById(sessId);
+  P = { sessId, items: s.items, i: 0, set: 1, phase: 'prep', endAt: null, remainMs: 0, paused: false,
+        startedAt: Date.now(), pausedTotal: 0, pausedAt: null, easierUsed: new Set(), pre, timer: null, lastShown: null, finished: false };
+  s.items.forEach(it => { if (S.settings.easier[it.ex] && EX[it.ex].easier) P.easierUsed.add(it.ex); });
+  lockScreen();
+  P.timer = setInterval(tick, 200);
+  beginExercise(0);
+}
+const curEx = () => resolveItem(P.items[P.i]);
+function startPhase(phase, durSec) {
+  P.phase = phase;
+  P.endAt = durSec ? Date.now() + durSec * 1000 : null;
+  P.dur = durSec || 0;
+  P.lastShown = null;
+  if (P.paused) { P.remainMs = durSec * 1000; }
+  renderPlayer();
+}
+function beginExercise(i) {
+  if (i >= P.items.length) return finishPlayer(true);
+  P.i = i; P.set = 1;
+  startPhase('prep', PREP_SEC);
+}
+function beginWork() { const r = curEx(); beep(1046, .25); vib(200); startPhase('work', r.mode === 'time' ? r.duration : null); }
+function workDone() {
+  const r = curEx();
+  if (P.set < r.sets && r.rest) { beep(660, .3); vib([120, 80, 120]); startPhase('rest', r.rest); }
+  else if (P.set < r.sets) { P.set++; beginWork(); }
+  else { beep(660, .3); vib([120, 80, 120]); beginExercise(P.i + 1); }
+}
+function restDone() { P.set++; beginWork(); }
+function phaseEnd() {
+  if (P.phase === 'prep') beginWork();
+  else if (P.phase === 'work') workDone();
+  else if (P.phase === 'rest') restDone();
+}
+function tick() {
+  if (!P || P.paused || P.finished) return;
+  const el = $('#pl-elapsed'); if (el) el.textContent = mmss(elapsedSec());
+  if (!P.endAt) return;
+  const remMs = P.endAt - Date.now();
+  const rem = Math.max(0, Math.ceil(remMs / 1000));
+  if (rem !== P.lastShown) {
+    P.lastShown = rem;
+    const t = $('#pl-timer'); if (t) t.textContent = mmss(rem);
+    const bar = $('#pl-phasebar'); if (bar && P.dur) bar.style.width = `${100 - rem / P.dur * 100}%`;
+    if (rem > 0 && rem <= 3) beep(740, .08, .18);
+  }
+  if (remMs <= 0) phaseEnd();
+}
+const elapsedSec = () => Math.floor((Date.now() - P.startedAt - P.pausedTotal - (P.paused ? Date.now() - P.pausedAt : 0)) / 1000);
+function togglePause() {
+  if (!P) return;
+  if (!P.paused) { P.paused = true; P.pausedAt = Date.now(); if (P.endAt) P.remainMs = P.endAt - Date.now(); }
+  else { P.paused = false; P.pausedTotal += Date.now() - P.pausedAt; if (P.endAt) P.endAt = Date.now() + P.remainMs; }
+  renderPlayer();
+}
+function renderPlayer() {
+  const r = curEx();
+  const total = P.items.length;
+  const overall = ((P.i + (P.set - 1) / r.sets) / total) * 100;
+  const next = P.items[P.i + 1] ? resolveItem(P.items[P.i + 1]) : null;
+  const hasEasy = !!EX[r.id].easier;
+  const rem = P.endAt ? Math.max(0, Math.ceil(((P.paused ? P.remainMs : P.endAt - Date.now())) / 1000)) : null;
+  let phaseLabel, center;
+  if (P.phase === 'prep') {
+    phaseLabel = '<span class="phase prep">Préparez-vous</span>';
+    center = `<div class="big-timer" id="pl-timer">${mmss(rem)}</div><p style="text-align:center">Mettez-vous en place. ${r.mode === 'time' ? 'Le minuteur démarre ensuite automatiquement.' : 'Vous validerez chaque série vous-même.'}</p>`;
+  } else if (P.phase === 'work') {
+    phaseLabel = `<span class="phase work">Série ${P.set} / ${r.sets}</span>`;
+    center = r.mode === 'time'
+      ? `<div class="big-timer" id="pl-timer">${mmss(rem)}</div>`
+      : `<div class="big-reps">${r.reps} rép.${r.perSide ? ' <small style="font-size:.45em">par côté</small>' : ''}</div><p style="text-align:center" class="muted">Lentement et contrôlé. Qualité avant quantité.</p><button class="btn-primary btn-block" id="pl-done" style="min-height:64px;font-size:1.15rem">✓ Série terminée</button>`;
+  } else {
+    phaseLabel = `<span class="phase rest">${esc(r.restLabel || 'Repos')}</span>`;
+    center = `<div class="big-timer" id="pl-timer">${mmss(rem)}</div><p style="text-align:center">Prochaine : série ${P.set + 1} / ${r.sets}. Respirez, secouez les bras, relâchez.</p>`;
+  }
+  showOverlay(`
+    <div class="player-top"><span>Séance ${esc(P.sessId)} · exercice ${P.i + 1} / ${total}</span><span>⏱ <span id="pl-elapsed">${mmss(elapsedSec())}</span></span></div>
+    <div class="progress"><div style="width:${overall}%"></div></div>
+    <div class="row between" style="align-items:flex-start">
+      <div>${phaseLabel}<h2 style="margin:.2em 0 0">${esc(r.name)}</h2><div class="muted">${esc(prescription(r))}</div></div>
+      ${hasEasy ? `<button class="btn-easy" id="pl-easy" aria-pressed="${r.isEasy}">${r.isEasy ? '✓ Variante simple' : 'Variante plus simple'}</button>` : ''}
+    </div>
+    ${P.endAt ? `<div class="progress" style="margin-top:12px"><div id="pl-phasebar" style="width:${P.dur ? 100 - (rem / P.dur) * 100 : 0}%"></div></div>` : ''}
+    ${center}
+    ${P.paused ? '<div class="note warn"><p><strong>En pause.</strong> Prenez le temps qu’il faut (glycémie, eau, souffle).</p></div>' : ''}
+    <div class="controls">
+      <button id="pl-prev" aria-label="Exercice précédent">⏮ Préc.</button>
+      <button id="pl-pause" class="${P.paused ? 'btn-primary' : ''}">${P.paused ? '▶ Reprendre' : '⏸ Pause'}</button>
+      <button id="pl-skip" aria-label="Passer cette étape">Passer ⏭</button>
+    </div>
+    <div class="cue-box">
+      <h3>Consignes de posture</h3>
+      <ul class="cues">${r.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
+      ${r.stop && r.stop.length ? `<ul class="cues stop">${r.stop.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
+      ${EX[r.id].pod ? `<p class="muted" style="margin-bottom:0"><strong>Pod :</strong> ${esc(EX[r.id].pod)}</p>` : ''}
+    </div>
+    ${next ? `<p class="muted" style="margin-top:12px">Ensuite : ${esc(next.name)} (${esc(prescription(next))})</p>` : '<p class="muted" style="margin-top:12px">Dernier exercice.</p>'}
+    <div class="row" style="margin-top:12px">
+      <button class="btn-danger" id="pl-hypo" style="flex:1">Malaise / hypo ?</button>
+      <button class="btn-danger" id="pl-stop" style="flex:1">Douleur · arrêter</button>
+    </div>
+  `);
+  $('#pl-pause').onclick = togglePause;
+  $('#pl-skip').onclick = () => { if (P.phase === 'work' && curEx().mode === 'reps') workDone(); else phaseEnd(); };
+  $('#pl-prev').onclick = () => beginExercise(Math.max(0, P.phase === 'prep' || P.set === 1 ? P.i - 1 : P.i));
+  if ($('#pl-done')) $('#pl-done').onclick = () => { if (P.paused) togglePause(); workDone(); };
+  if ($('#pl-easy')) $('#pl-easy').onclick = () => {
+    S.settings.easier[r.id] = !S.settings.easier[r.id]; save();
+    if (S.settings.easier[r.id]) P.easierUsed.add(r.id);
+    const nr = curEx();
+    P.set = Math.min(P.set, nr.sets);
+    if (P.phase === 'work') startPhase('work', nr.mode === 'time' ? nr.duration : null);
+    else renderPlayer();
+    toast(S.settings.easier[r.id] ? 'Variante plus simple activée (mémorisée).' : 'Version standard rétablie.');
+  };
+  $('#pl-stop').onclick = () => {
+    if (!P.paused) togglePause();
+    if (confirm('Arrêter la séance maintenant ? Votre séance sera enregistrée comme arrêtée, sans pénalité.')) finishPlayer(false, 'douleur ou arrêt volontaire');
+  };
+  $('#pl-hypo').onclick = () => {
+    if (!P.paused) togglePause();
+    openModal(`<h2>Signes d’hypoglycémie ?</h2>
+      <ol class="cues">
+        <li><strong>Arrêtez l’effort</strong> et asseyez-vous.</li>
+        <li><strong>Mesurez</strong> la glycémie si possible.</li>
+        <li><strong>Resucrez</strong> selon votre plan (souvent 15 à 20 g de sucre rapide).</li>
+        <li>Re-mesurez après <strong>15 minutes</strong> ; recommencez si la glycémie reste basse.</li>
+        <li>Ne reprenez pas la séance aujourd’hui si l’hypo a été marquée. En cas de confusion ou de malaise grave : <strong>112</strong>.</li>
+      </ol>
+      <div class="row"><button class="btn-primary" id="hy-end">Terminer la séance ici</button><button id="hy-back">Revenir (séance en pause)</button></div>`);
+    $('#hy-end').onclick = () => { closeModal(); finishPlayer(false, 'hypoglycémie / malaise'); };
+    $('#hy-back').onclick = closeModal;
+  };
+}
+
+function finishPlayer(completed, reason) {
+  if (!P || P.finished) return;
+  P.finished = true; clearInterval(P.timer); unlockScreen();
+  if (P.paused) { P.pausedTotal += Date.now() - P.pausedAt; P.paused = false; }
+  const entry = {
+    id: uid(), date: new Date().toISOString(), sessionId: P.sessId, durationSec: Math.max(0, Math.floor((Date.now() - P.startedAt - P.pausedTotal) / 1000)),
+    completed, stoppedReason: completed ? null : reason, exercisesDone: completed ? P.items.length : P.i,
+    easierUsed: [...P.easierUsed], pre: P.pre, post: null
+  };
+  S.sessions.push(entry); save();  // enregistrement immédiat, complété par le bilan
+  if (completed) { beep(880, .15); setTimeout(() => beep(1175, .3), 180); vib([200, 100, 200]); }
+  openPost(entry);
+  P = null;
+}
+
+/* ========================= BILAN POST-SÉANCE ========================= */
+function openPost(entry) {
+  const aerobic = sessById(entry.sessionId).items.some(i => i.ex.startsWith('rameur'));
+  showOverlay(`
+    <h1>${entry.completed ? 'Séance terminée 👏' : 'Séance arrêtée'}</h1>
+    <p>${entry.completed ? 'Bravo, c’est une séance de plus dans la régularité.' : 'Vous avez écouté votre corps : c’est exactement le bon réflexe.'} <span class="muted">Durée : ${fmtDur(entry.durationSec)}${entry.easierUsed.length ? ' · ' + entry.easierUsed.length + ' variante(s) simple(s)' : ''}.</span></p>
+    <section class="card">
+      <label for="po-g">Glycémie après la séance</label>
+      <div class="input-unit"><input type="number" id="po-g" inputmode="decimal" step="${gStep()}" min="0"><span>${unitLabel()}</span></div>
+      <div id="po-band"></div>
+      <label>Resucrage pendant ou après ?</label>
+      <div class="chips" data-group="po-sugar">
+        <button type="button" class="chip" data-val="non" aria-pressed="true">Non</button>
+        <button type="button" class="chip" data-val="oui" aria-pressed="false">Oui</button>
+      </div>
+      <div id="po-carbs-wrap" hidden><label for="po-carbs">Quantité <small>(g de glucides)</small></label><input type="number" id="po-carbs" inputmode="numeric" min="0" max="200"></div>
+    </section>
+    <section class="card">
+      <label>Ressenti</label>
+      <div class="chips" data-group="po-feel">
+        <button type="button" class="chip" data-val="facile" aria-pressed="false">Facile</button>
+        <button type="button" class="chip" data-val="correct" aria-pressed="true">Correct</button>
+        <button type="button" class="chip" data-val="difficile" aria-pressed="false">Difficile</button>
+      </div>
+      <label>Douleur ou gêne ?</label>
+      <div class="chips" data-group="po-pain" data-multi="1">
+        <button type="button" class="chip" data-val="aucune" aria-pressed="true">Aucune</button>
+        <button type="button" class="chip" data-val="bas du dos" aria-pressed="false">Bas du dos</button>
+        <button type="button" class="chip" data-val="épaules" aria-pressed="false">Épaules</button>
+        <button type="button" class="chip" data-val="poignets" aria-pressed="false">Poignets</button>
+        <button type="button" class="chip" data-val="autre" aria-pressed="false">Autre</button>
+      </div>
+      <label class="check" id="po-auto-wrap" hidden><input type="checkbox" id="po-auto" checked> <span>Activer automatiquement les <strong>variantes plus simples</strong> des exercices qui sollicitent cette zone.</span></label>
+      <label for="po-note">Note <small>(facultatif)</small></label>
+      <input type="text" id="po-note" maxlength="200" placeholder="ex. roue plus facile, faim à la fin">
+    </section>
+    <div class="note warn"><p><strong>Hypoglycémie retardée :</strong> le risque persiste jusqu’à 24–48 h après l’effort${aerobic ? ', surtout après le rameur' : ''} et après la marche inclinée, en particulier la nuit suivante. Gardez les alarmes du capteur actives et du resucrage près du lit. Toute adaptation (collation du soir, basal nocturne) se décide avec votre équipe.</p></div>
+    ${LEGAL}
+    <button class="btn-primary btn-block" id="po-save" style="margin-top:14px">Enregistrer le bilan</button>
+    <button class="btn-ghost btn-block" id="po-skip" style="margin-top:8px">Passer (séance déjà enregistrée)</button>
+  `);
+  const o = $('#overlay .wrap'); bindChips(o);
+  const upd = () => {
+    $('#po-band').innerHTML = noteHTML(postBand(toMgdl($('#po-g').value)));
+    $('#po-carbs-wrap').hidden = chipVal(o, 'po-sugar') !== 'oui';
+    const pains = chipVals(o, 'po-pain');
+    $('#po-auto-wrap').hidden = !pains.some(p => ['bas du dos', 'épaules', 'poignets'].includes(p));
+  };
+  o.addEventListener('input', upd); o.addEventListener('click', e => { if (e.target.closest('.chip')) setTimeout(upd, 0); });
+  $('#po-save').onclick = () => {
+    const pains = chipVals(o, 'po-pain');
+    const e = S.sessions.find(x => x.id === entry.id);
+    e.post = {
+      glucose: toMgdl($('#po-g').value), sugar: chipVal(o, 'po-sugar') === 'oui',
+      carbs: chipVal(o, 'po-sugar') === 'oui' ? (num($('#po-carbs').value) || null) : null,
+      feel: chipVal(o, 'po-feel'), pain: pains.filter(p => p !== 'aucune'), note: $('#po-note').value.trim()
+    };
+    let changed = [];
+    if (!$('#po-auto-wrap').hidden && $('#po-auto').checked) {
+      const map = { 'bas du dos': ['roue_genoux', 'pont_fessier', 'bird_dog', 'dead_bug', 'rameur_intervalles'], 'épaules': ['suspension_active', 'tirage_scapulaire', 'demi_traction', 'roue_genoux'], 'poignets': ['roue_genoux', 'bird_dog'] };
+      pains.forEach(p => (map[p] || []).forEach(id => { if (!S.settings.easier[id]) { S.settings.easier[id] = true; changed.push(EX[id].name); } }));
+    }
+    save(); hideOverlay(); location.hash = '#accueil'; route();
+    toast(changed.length ? `Bilan enregistré · ${changed.length} variante(s) simple(s) activée(s).` : 'Bilan enregistré. Bonne récupération !');
+  };
+  $('#po-skip').onclick = () => { hideOverlay(); location.hash = '#accueil'; route(); };
+}
+
+/* ========================= MODAL & AVERTISSEMENT ========================= */
+function openModal(html) { const m = $('#modal'); m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}</div>`; m.hidden = false; }
+function closeModal() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; }
+
+function showDisclaimer() {
+  openModal(`
+    <h2>Avant de commencer</h2>
+    <p>Cette application propose des séances courtes de renforcement pour débutant (gainage, posture, régularité) et des <strong>rappels de sécurité</strong> pour le diabète de type 1 avec pompe Omnipod.</p>
+    <ul class="cues">
+      <li>Elle ne fait <strong>aucun ajustement automatique de dose d’insuline</strong> et ne remplace pas votre équipe de diabétologie : tout réglage se valide avec elle.</li>
+      <li>Les repères de glycémie affichés sont généraux (consensus international) et informatifs.</li>
+      <li>Si vous reprenez le sport après une longue pause ou avez des complications (cœur, yeux, pieds, reins), parlez-en à votre médecin.</li>
+      <li>Vos données restent <strong>uniquement sur ce téléphone</strong>. Rien n’est envoyé à un serveur.</li>
+    </ul>
+    <label class="check"><input type="checkbox" id="dc-ok"> <span>J’ai lu et compris ces informations.</span></label>
+    <button class="btn-primary btn-block" id="dc-go" disabled>Continuer</button>`);
+  $('#dc-ok').onchange = e => { $('#dc-go').disabled = !e.target.checked; };
+  $('#dc-go').onclick = () => { S.settings.disclaimerAccepted = true; save(); closeModal(); };
+}
+
+/* ========================= Démarrage ========================= */
+function updateOnline() { $('#offline-badge').hidden = navigator.onLine; }
+window.addEventListener('online', updateOnline); window.addEventListener('offline', updateOnline);
+window.addEventListener('beforeunload', e => { if (P && !P.finished) { e.preventDefault(); e.returnValue = ''; } });
+
+route(); updateOnline();
+if (!S.settings.disclaimerAccepted) showDisclaimer();
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* hors-ligne indisponible */ });
+}
+
+</script>
+</body>
+</html>
