@@ -12,6 +12,8 @@ PWA sans dépendance (HTML/CSS/JS). Toutes les données restent dans le `localSt
 ## Guidage vocal
 Pendant une séance, une voix annonce chaque exercice, lit les consignes de posture, compte les répétitions et annonce les repos. Toute la séance est assemblée dans le téléphone en une seule piste audio : elle continue quand l'écran est verrouillé, et la pause est possible depuis l'écran verrouillé. Se désactive dans Suivi → Données & réglages.
 
+**Avec ma musique / YouTube** (réglage activé par défaut) : la voix se mélange au son des autres apps sans les couper. Lancez d'abord la musique, puis la séance, et laissez l'app ouverte : le bouton « 🌙 Écran noir » garde l'écran allumé mais noir, touches bloquées (appui long 1 s pour revenir). Si la voix est coupée, elle reprend seule au retour dans l'app. Réglage désactivé : la voix continue écran verrouillé mais met la musique en pause.
+
 ## Effet sur ma glycémie
 Onglet Suivi : compare la glycémie avant (checklist) et après (bilan) chaque séance, ainsi que pour le tapis et le rameur (onglet Salle travail). Classement par activité (médiane pour 10 min) et estimation par exercice après 8 séances complètes. Les mesures avec resucrage ou repas/bolus dans les 2 h sont exclues des moyennes. Observation uniquement : aucun conseil de dose.
 

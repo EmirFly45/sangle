@@ -139,6 +139,9 @@ th{color:var(--muted);font-weight:600}
 /* plein écran (checklist, lecteur, bilan) */
 #overlay{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;padding:calc(12px + var(--safe-t)) 16px calc(24px + var(--safe-b))}
 #overlay .wrap{max-width:680px;margin:0 auto}
+#pocket{position:fixed;inset:0;z-index:50;background:#000;color:#333;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:.95rem;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#pocket[hidden]{display:none}
+#pocket.hold{color:#777}
 .player-top{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:.9rem}
 .progress{height:6px;background:var(--surface2);border-radius:99px;overflow:hidden;margin:8px 0 14px}
 .progress div{height:100%;background:var(--accent);transition:width .3s}
@@ -195,7 +198,7 @@ const MGDL_PER_MMOL = 18.016;
 
 /* ---------- État & stockage ---------- */
 const defaultState = () => ({
-  settings: { unit: 'mgdl', disclaimerAccepted: false, easier: {}, sound: true, vibrate: true, voice: true },
+  settings: { unit: 'mgdl', disclaimerAccepted: false, easier: {}, sound: true, vibrate: true, voice: true, mix: true },
   sessions: [], gym: [], rower: [], health: []
 });
 let S = load();
@@ -958,7 +961,9 @@ function renderTracking() {
     <h2>Données & réglages</h2>
     <label for="set-unit">Unité de glycémie</label>
     <select id="set-unit"><option value="mgdl" ${S.settings.unit === 'mgdl' ? 'selected' : ''}>mg/dL</option><option value="mmol" ${S.settings.unit === 'mmol' ? 'selected' : ''}>mmol/L</option></select>
-    <label class="check"><input type="checkbox" id="set-voice" ${S.settings.voice ? 'checked' : ''}> Guidage vocal des consignes (continue écran verrouillé)</label>
+    <label class="check"><input type="checkbox" id="set-voice" ${S.settings.voice ? 'checked' : ''}> Guidage vocal des consignes</label>
+    <label class="check"><input type="checkbox" id="set-mix" ${S.settings.mix !== false ? 'checked' : ''}> Garder ma musique / YouTube pendant la voix (les deux se mélangent)</label>
+    <p class="muted">Avec ce réglage, laissez l’app ouverte : bouton « 🌙 Écran noir » pendant la séance (le téléphone reste allumé, les touches sont bloquées). Sans ce réglage, la voix continue écran verrouillé mais coupe la musique.</p>
     <label class="check"><input type="checkbox" id="set-sound" ${S.settings.sound ? 'checked' : ''}> Bips sonores du minuteur</label>
     <label class="check"><input type="checkbox" id="set-vib" ${S.settings.vibrate ? 'checked' : ''}> Vibrations (si le téléphone le permet)</label>
     <p class="muted">Toutes vos données restent dans ce téléphone (stockage local du navigateur). Aucune donnée nominative n’est envoyée à un serveur. Si vous effacez les données du navigateur ou désinstallez l’app, elles disparaissent : faites une sauvegarde de temps en temps.</p>
@@ -1243,6 +1248,7 @@ function bindTracking(v) {
   });
   $('#set-unit').addEventListener('change', e => { S.settings.unit = e.target.value; save(); toast('Unité : ' + unitLabel()); });
   $('#set-voice').addEventListener('change', e => { S.settings.voice = e.target.checked; save(); });
+  $('#set-mix').addEventListener('change', e => { S.settings.mix = e.target.checked; save(); });
   $('#set-sound').addEventListener('change', e => { S.settings.sound = e.target.checked; save(); });
   $('#set-vib').addEventListener('change', e => { S.settings.vibrate = e.target.checked; save(); });
   $('#exp').addEventListener('click', () => {
@@ -1377,6 +1383,23 @@ async function lockScreen() { try { if ('wakeLock' in navigator) wakeLock = awai
 function unlockScreen() { try { wakeLock && wakeLock.release(); } catch (e) { } wakeLock = null; }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P && !P.finished) { lockScreen(); if (P.voice) { P.seg = null; tick(); } } });
 
+/* ---------- Écran noir « poche » : écran allumé (la musique et la voix continuent), touches bloquées ---------- */
+function pocketOn() {
+  let d = document.getElementById('pocket');
+  if (!d) {
+    d = document.createElement('div'); d.id = 'pocket';
+    d.innerHTML = '<p>Écran noir · la séance continue</p><p>Appui long (1 s) pour revenir</p>';
+    let t = null;
+    const down = e => { e.preventDefault(); clearTimeout(t); d.classList.add('hold'); t = setTimeout(pocketOff, 1000); };
+    const up = e => { e.preventDefault(); clearTimeout(t); d.classList.remove('hold'); };
+    d.addEventListener('pointerdown', down); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => d.addEventListener(n, up));
+    d.addEventListener('contextmenu', e => e.preventDefault());
+    document.body.appendChild(d);
+  }
+  d.hidden = false; lockScreen();
+}
+function pocketOff() { const d = document.getElementById('pocket'); if (d) { d.hidden = true; d.classList.remove('hold'); } }
+
 /* ---------- Guidage vocal ----------
    Toute la séance (voix + bips) est assemblée dans le téléphone en UNE piste audio continue,
    lue par un élément <audio> : la lecture continue quand l'écran est verrouillé, et c'est la
@@ -1389,7 +1412,8 @@ function voiceAudio() {
   voiceEl = new Audio(); voiceEl.preload = 'auto'; voiceEl.setAttribute('playsinline', '');
   const ours = () => P && P.voice && !P.finished && !P.rebuilding && voiceUrl && voiceEl.src === voiceUrl;
   voiceEl.addEventListener('ended', () => { if (ours()) finishPlayer(true); });
-  voiceEl.addEventListener('pause', () => { if (ours() && !voiceEl.ended && !P.paused) setPaused(true); });
+  // pause qui ne vient pas de l'utilisateur (son coupé par une autre app, écran verrouillé…) : on reprendra seul
+  voiceEl.addEventListener('pause', () => { if (ours() && !voiceEl.ended && !P.paused) { P.sysPaused = true; setPaused(true); } });
   voiceEl.addEventListener('play', () => { if (ours() && P.paused) setPaused(false); });
   return voiceEl;
 }
@@ -1402,10 +1426,16 @@ function wavBlob(x) {
   for (let i = 0; i < n; i++) { const s = Math.max(-1, Math.min(1, x[i])); v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true); }
   return new Blob([b], { type: 'audio/wav' });
 }
+// « ambient » : la voix se mélange à la musique / YouTube sans la couper ;
+// « playback » : la voix continue écran verrouillé mais met en pause les autres sons.
+const mixMode = () => S.settings.mix !== false;
+function setAudioMode() {
+  try { if (navigator.audioSession) navigator.audioSession.type = mixMode() ? 'ambient' : 'playback'; } catch (e) { /* ignore */ }
+}
 // à appeler pendant le toucher sur « Commencer » : iOS n'autorise la lecture qu'après un geste
 function primeVoice() {
   if (!S.settings.voice) return;
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* ignore */ }
+  setAudioMode();
   try { const a = voiceAudio(); a.src = URL.createObjectURL(wavBlob(new Float32Array(VRATE / 10))); const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ }
 }
 function resample(x, sr) {
@@ -1589,7 +1619,7 @@ function startPlayer(sessId, pre) {
   P.timer = setInterval(tick, 200);
   if (P.voice) {
     showOverlay('<div style="text-align:center;padding:30vh 0"><p>Préparation du guidage vocal…</p></div>');
-    voiceGoto(0, 1, 'prep').then(() => { if (P && P.voice) toast('Guidage vocal actif : vous pouvez verrouiller l’écran.'); });
+    voiceGoto(0, 1, 'prep').then(() => { if (P && P.voice) toast(mixMode() ? 'Guidage vocal actif, avec votre musique. Laissez l’app ouverte (🌙 Écran noir).' : 'Guidage vocal actif : vous pouvez verrouiller l’écran.'); });
   } else beginExercise(0);
 }
 const curEx = () => resolveItem(P.items[P.i]);
@@ -1620,6 +1650,10 @@ function phaseEnd() {
   else if (P.phase === 'rest') restDone();
 }
 function tick() {
+  if (P && P.voice && P.paused && P.sysPaused && !P.finished && !P.rebuilding && document.visibilityState === 'visible' && Date.now() - (P.lastRetry || 0) > 1500) {
+    P.lastRetry = Date.now(); setAudioMode();
+    try { const pr = voiceEl.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* ignore */ }
+  }
   if (!P || P.paused || P.finished) return;
   const el = $('#pl-elapsed'); if (el) el.textContent = mmss(elapsedSec());
   if (P.voice) return voiceSync();
@@ -1637,6 +1671,7 @@ function tick() {
 const elapsedSec = () => Math.floor((Date.now() - P.startedAt - P.pausedTotal - (P.paused ? Date.now() - P.pausedAt : 0)) / 1000);
 function setPaused(flag) {
   if (!P || P.finished || P.paused === flag) return;
+  if (!flag) P.sysPaused = false;
   if (flag) {
     P.paused = true; P.pausedAt = Date.now();
     if (P.voice) { if (voiceEl && !voiceEl.paused) voiceEl.pause(); } else if (P.endAt) P.remainMs = P.endAt - Date.now();
@@ -1692,11 +1727,15 @@ function renderPlayer() {
     </div>
     ${next ? `<p class="muted" style="margin-top:12px">Ensuite : ${esc(next.name)} (${esc(prescription(next))})</p>` : '<p class="muted" style="margin-top:12px">Dernier exercice.</p>'}
     <div class="row" style="margin-top:12px">
+      <button id="pl-pocket" style="flex:1">🌙 Écran noir</button>
+    </div>
+    <div class="row" style="margin-top:10px">
       <button class="btn-danger" id="pl-hypo" style="flex:1">Malaise / hypo ?</button>
       <button class="btn-danger" id="pl-stop" style="flex:1">Douleur · arrêter</button>
     </div>
   `);
   $('#pl-pause').onclick = togglePause;
+  $('#pl-pocket').onclick = pocketOn;
   $('#pl-skip').onclick = () => { if (P.voice) return voiceSkip(); if (P.phase === 'work' && curEx().mode === 'reps') workDone(); else phaseEnd(); };
   $('#pl-prev').onclick = () => { if (P.voice) return voicePrev(); beginExercise(Math.max(0, P.phase === 'prep' || P.set === 1 ? P.i - 1 : P.i)); };
   if ($('#pl-done')) $('#pl-done').onclick = () => { if (P.paused) togglePause(); if (P.voice) voiceSkip(); else workDone(); };
@@ -1732,7 +1771,7 @@ function renderPlayer() {
 
 function finishPlayer(completed, reason) {
   if (!P || P.finished) return;
-  P.finished = true; clearInterval(P.timer); unlockScreen();
+  P.finished = true; clearInterval(P.timer); unlockScreen(); pocketOff();
   if (voiceEl) { try { voiceEl.pause(); } catch (e) { } }
   if (voiceUrl) { URL.revokeObjectURL(voiceUrl); voiceUrl = null; }
   try { if ('mediaSession' in navigator) { navigator.mediaSession.metadata = null; ['play', 'pause', 'nexttrack'].forEach(a => navigator.mediaSession.setActionHandler(a, null)); } } catch (e) { }
