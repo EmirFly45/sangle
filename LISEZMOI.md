@@ -6,6 +6,11 @@ PWA sans dépendance (HTML/CSS/JS). Toutes les données restent dans le `localSt
 - `index.html` : toute l'application (HTML, CSS et JS dans un seul fichier, qui s'ouvre même par double-clic)
 - `manifest.webmanifest`, `icon.svg`, `icon-192.png`, `icon-512.png` : installation sur l'écran d'accueil
 - `sw.js` : service worker (fonctionnement hors-ligne)
+- `voice/` : les consignes enregistrées en voix française (une phrase par fichier MP3)
+- `outils/` : scripts pour regénérer la voix si les consignes changent (`powershell -File outils\voix-generer.ps1`)
+
+## Guidage vocal
+Pendant une séance, une voix annonce chaque exercice, lit les consignes de posture, compte les répétitions et annonce les repos. Toute la séance est assemblée dans le téléphone en une seule piste audio : elle continue quand l'écran est verrouillé, et la pause est possible depuis l'écran verrouillé. Se désactive dans Suivi → Données & réglages.
 
 ## Effet sur ma glycémie
 Onglet Suivi : compare la glycémie avant (checklist) et après (bilan) chaque séance, ainsi que pour le tapis et le rameur (onglet Salle travail). Classement par activité (médiane pour 10 min) et estimation par exercice après 8 séances complètes. Les mesures avec resucrage ou repas/bolus dans les 2 h sont exclues des moyennes. Observation uniquement : aucun conseil de dose.

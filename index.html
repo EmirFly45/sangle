@@ -195,7 +195,7 @@ const MGDL_PER_MMOL = 18.016;
 
 /* ---------- État & stockage ---------- */
 const defaultState = () => ({
-  settings: { unit: 'mgdl', disclaimerAccepted: false, easier: {}, sound: true, vibrate: true },
+  settings: { unit: 'mgdl', disclaimerAccepted: false, easier: {}, sound: true, vibrate: true, voice: true },
   sessions: [], gym: [], rower: [], health: []
 });
 let S = load();
@@ -500,6 +500,53 @@ function itemSeconds(r) {
   return r.sets * work + (r.sets - 1) * (r.rest || 0) + PREP_SEC;
 }
 const sessionSeconds = s => s.items.reduce((a, it) => a + itemSeconds(resolveItem(it)), 0);
+
+/* ---------- Voix : textes prononcés (la même liste sert à générer les fichiers voice/*.mp3) ---------- */
+const REP_TEMPO = 4; // secondes par répétition quand la voix compte
+const NUM_FR = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf', 'vingt'];
+const sayable = t => String(t).replace(/\s*→\s*/g, ', puis ').replace(/[«»]/g, '').replace(/\s+–\s+/g, ', ')
+  .replace(/(\d)\s*°/g, '$1 degrés').replace(/(\d) cm\b/g, '$1 centimètres').replace(/\s+/g, ' ').trim();
+const durWords = s => { const m = Math.floor(s / 60), x = s % 60; return !m ? `${x} secondes` : (m === 1 ? '1 minute' : `${m} minutes`) + (x ? ` ${x}` : ''); };
+const VOICE = {
+  intro: id => `Séance ${id}. Au moindre malaise, tremblement, sueur ou douleur : arrêtez-vous et mesurez votre glycémie.`,
+  exN: (n, t) => `Exercice ${n} sur ${t}.`,
+  name: r => sayable(r.name) + '.',
+  presc: r => r.mode === 'time'
+    ? (r.sets > 1 ? `${r.sets} fois ${durWords(r.duration)}.` : `${durWords(r.duration)}.`)
+    : `${r.sets === 1 ? '1 série' : r.sets + ' séries'} de ${r.reps} répétitions${r.perSide ? ' par côté, en alternant. Je compte chaque mouvement' : '. Je compte pour vous'}.`,
+  go: 'C’est parti !',
+  setN: n => `Série ${n}.`,
+  lastSet: 'Dernière série.',
+  rest: r => `${r.restLabel ? sayable(r.restLabel) : 'Repos'} : ${durWords(r.rest)}.`,
+  ten: 'Encore 10 secondes.',
+  exDone: 'Exercice terminé.',
+  end: 'Séance terminée, bravo ! Mesurez votre glycémie et notez-la dans le bilan.',
+  num: n => NUM_FR[n] || String(n),
+  cues: r => r.cues.map(sayable),
+  stops: r => (r.stop || []).filter(s => s !== STOP_HYPO).map(sayable)
+};
+// toutes les phrases possibles (pour générer et mettre en cache les fichiers audio)
+function allVoicePhrases() {
+  const out = new Set([VOICE.go, VOICE.lastSet, VOICE.ten, VOICE.exDone, VOICE.end]);
+  for (let n = 1; n <= 20; n++) out.add(VOICE.num(n));
+  for (let n = 2; n <= 6; n++) out.add(VOICE.setN(n));
+  const saved = S.settings.easier;
+  SESS.forEach(s => {
+    out.add(VOICE.intro(s.id));
+    s.items.forEach((it, k) => {
+      out.add(VOICE.exN(k + 1, s.items.length));
+      [false, true].forEach(easy => {
+        S.settings.easier = { [it.ex]: easy };
+        const r = resolveItem(it);
+        [VOICE.name(r), VOICE.presc(r), ...VOICE.cues(r), ...VOICE.stops(r)].forEach(p => out.add(p));
+        if (r.rest) out.add(VOICE.rest(r));
+      });
+    });
+  });
+  S.settings.easier = saved;
+  return [...out];
+}
+const voiceHash = t => { let h = 5381; for (const ch of t) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0; return h.toString(36); };
 
 /* ---------- Effet sur la glycémie (analyse locale, purement descriptive) ---------- */
 const validG = v => typeof v === 'number' && isFinite(v) && v > 0;
@@ -910,6 +957,7 @@ function renderTracking() {
     <h2>Données & réglages</h2>
     <label for="set-unit">Unité de glycémie</label>
     <select id="set-unit"><option value="mgdl" ${S.settings.unit === 'mgdl' ? 'selected' : ''}>mg/dL</option><option value="mmol" ${S.settings.unit === 'mmol' ? 'selected' : ''}>mmol/L</option></select>
+    <label class="check"><input type="checkbox" id="set-voice" ${S.settings.voice ? 'checked' : ''}> Guidage vocal des consignes (continue écran verrouillé)</label>
     <label class="check"><input type="checkbox" id="set-sound" ${S.settings.sound ? 'checked' : ''}> Bips sonores du minuteur</label>
     <label class="check"><input type="checkbox" id="set-vib" ${S.settings.vibrate ? 'checked' : ''}> Vibrations (si le téléphone le permet)</label>
     <p class="muted">Toutes vos données restent dans ce téléphone (stockage local du navigateur). Aucune donnée nominative n’est envoyée à un serveur. Si vous effacez les données du navigateur ou désinstallez l’app, elles disparaissent : faites une sauvegarde de temps en temps.</p>
@@ -1193,6 +1241,7 @@ function bindTracking(v) {
     upsertHealth(r, 'manuel'); save(); toast('Valeurs enregistrées.'); route();
   });
   $('#set-unit').addEventListener('change', e => { S.settings.unit = e.target.value; save(); toast('Unité : ' + unitLabel()); });
+  $('#set-voice').addEventListener('change', e => { S.settings.voice = e.target.checked; save(); });
   $('#set-sound').addEventListener('change', e => { S.settings.sound = e.target.checked; save(); });
   $('#set-vib').addEventListener('change', e => { S.settings.vibrate = e.target.checked; save(); });
   $('#exp').addEventListener('click', () => {
@@ -1297,7 +1346,7 @@ function openChecklist(sessId) {
   $('#ck-cancel').addEventListener('click', hideOverlay);
   $('#ck-later').addEventListener('click', () => { hideOverlay(); toast('Séance reportée. Aucune culpabilité : la santé d’abord.'); });
   $('#ck-go').addEventListener('click', () => {
-    unlockAudio();
+    unlockAudio(); primeVoice();
     const pre = {
       glucose: toMgdl($('#ck-g').value), trend: chipVal(o, 'ck-trend'), meal: chipVal(o, 'ck-meal'),
       ketones: $('#ck-ket-wrap').hidden ? null : (num($('#ck-k').value) || null),
@@ -1325,16 +1374,222 @@ function beep(freq = 880, dur = 0.12, vol = 0.25) {
 const vib = p => { if (S.settings.vibrate && navigator.vibrate) navigator.vibrate(p); };
 async function lockScreen() { try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { wakeLock = null; } }
 function unlockScreen() { try { wakeLock && wakeLock.release(); } catch (e) { } wakeLock = null; }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P && !P.finished) lockScreen(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P && !P.finished) { lockScreen(); if (P.voice) { P.seg = null; tick(); } } });
+
+/* ---------- Guidage vocal ----------
+   Toute la séance (voix + bips) est assemblée dans le téléphone en UNE piste audio continue,
+   lue par un élément <audio> : la lecture continue quand l'écran est verrouillé, et c'est la
+   position dans la piste qui fait avancer la séance. Rien n'est envoyé sur internet. */
+const VRATE = 16000;
+const voiceCache = new Map();
+let voiceEl = null, voiceUrl = null, decodeCtx = null;
+function voiceAudio() {
+  if (voiceEl) return voiceEl;
+  voiceEl = new Audio(); voiceEl.preload = 'auto'; voiceEl.setAttribute('playsinline', '');
+  const ours = () => P && P.voice && !P.finished && !P.rebuilding && voiceUrl && voiceEl.src === voiceUrl;
+  voiceEl.addEventListener('ended', () => { if (ours()) finishPlayer(true); });
+  voiceEl.addEventListener('pause', () => { if (ours() && !voiceEl.ended && !P.paused) setPaused(true); });
+  voiceEl.addEventListener('play', () => { if (ours() && P.paused) setPaused(false); });
+  return voiceEl;
+}
+function wavBlob(x) {
+  const n = x.length, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, VRATE, true); v.setUint32(28, VRATE * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) { const s = Math.max(-1, Math.min(1, x[i])); v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true); }
+  return new Blob([b], { type: 'audio/wav' });
+}
+// à appeler pendant le toucher sur « Commencer » : iOS n'autorise la lecture qu'après un geste
+function primeVoice() {
+  if (!S.settings.voice) return;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* ignore */ }
+  try { const a = voiceAudio(); a.src = URL.createObjectURL(wavBlob(new Float32Array(VRATE / 10))); const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ }
+}
+function resample(x, sr) {
+  if (sr === VRATE) return x;
+  const k = sr / VRATE, n = Math.floor(x.length / k), y = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const p = i * k, j = Math.floor(p), f = p - j; y[i] = (x[j] || 0) * (1 - f) + (x[j + 1] || 0) * f; }
+  return y;
+}
+async function loadClip(text) {
+  if (!text) return null;
+  const h = voiceHash(text);
+  if (voiceCache.has(h)) return voiceCache.get(h);
+  try {
+    const res = await fetch(`voice/${h}.mp3`);
+    if (!res.ok) return null;
+    const ab = await res.arrayBuffer();
+    if (!decodeCtx) { try { decodeCtx = new OfflineAudioContext(1, 1, VRATE); } catch (e) { decodeCtx = actx; } }
+    const buf = await new Promise((ok, ko) => { const pr = decodeCtx.decodeAudioData(ab, ok, ko); if (pr && pr.then) pr.then(ok, ko); });
+    const data = resample(buf.getChannelData(0), buf.sampleRate);
+    voiceCache.set(h, data);
+    return data;
+  } catch (e) { return null; }
+}
+const clipDur = c => c ? c.length / VRATE : 0;
+
+// Plan de la séance à partir de (exercice i, série, phase) : étapes + sons placés dans le temps
+async function buildVoicePlan(fromI, fromSet, fromPhase) {
+  const items = P.items, total = items.length, segs = [], sounds = [];
+  const put = (c, at) => { if (c) sounds.push({ at, c }); return at + clipDur(c); };
+  const beepAt = (at, f, d, v = .25) => { if (S.settings.sound) sounds.push({ at, beep: [f, d, v] }); };
+  const countdown = end => { [3, 2, 1].forEach(k => beepAt(end - k, 740, .08, .18)); };
+  // place des consignes tant qu'elles tiennent avant `limit`
+  const fill = async (pool, offset, at, limit, gap) => {
+    for (let k = 0; k < pool.length * 2 && pool.length; k++) {
+      const c = await loadClip(pool[(k + offset) % pool.length]);
+      if (!c) continue;
+      if (at + clipDur(c) > limit) break;
+      at = put(c, at) + gap;
+    }
+  };
+  let t = 0.2;
+  for (let i = fromI; i < total; i++) {
+    const r = resolveItem(items[i]);
+    const cues = VOICE.cues(r), tips = [...VOICE.stops(r), ...cues];
+    let set = i === fromI ? fromSet : 1, phase = i === fromI ? fromPhase : 'prep';
+    if (phase === 'prep') {
+      const start = t; let at = start + .3;
+      if (i > fromI) { beepAt(start, 660, .3); at = put(await loadClip(VOICE.exDone), start + .5) + .8; }
+      if (i === 0) at = put(await loadClip(VOICE.intro(P.sessId)), at) + .8;
+      for (const x of [VOICE.exN(i + 1, total), VOICE.name(r), VOICE.presc(r), cues[0], cues[1]]) at = put(await loadClip(x), at) + .45;
+      const dur = Math.max(PREP_SEC, Math.ceil(at - start + 3.5));
+      countdown(start + dur);
+      segs.push({ i, set: 1, phase: 'prep', start, end: start + dur });
+      t = start + dur; phase = 'work'; set = 1;
+    }
+    for (; set <= r.sets; set++) {
+      if (phase === 'work') {
+        const n = r.reps * (r.perSide ? 2 : 1);
+        const start = t, dur = r.mode === 'time' ? r.duration : n * REP_TEMPO + 2;
+        beepAt(start, 1046, .25);
+        let at = put(await loadClip(set === 1 ? VOICE.go : set === r.sets ? VOICE.lastSet : VOICE.setN(set)), start + .35) + .8;
+        if (r.mode === 'reps') {
+          for (let k = 0; k < n; k++) put(await loadClip(VOICE.num(k + 1)), start + 1.6 + k * REP_TEMPO);
+        } else {
+          const ten = dur >= 25;
+          await fill(set === 1 ? [...cues.slice(2), ...cues.slice(0, 2)] : cues, set - 1, at, start + dur - (ten ? 11.5 : 4), dur >= 90 ? 14 : 3);
+          if (ten) put(await loadClip(VOICE.ten), start + dur - 10);
+          countdown(start + dur);
+        }
+        segs.push({ i, set, phase: 'work', start, end: start + dur });
+        t = start + dur; phase = 'rest';
+      }
+      if (phase === 'rest') {
+        if (set < r.sets && r.rest) {
+          const start = t, dur = r.rest, ten = dur >= 25;
+          beepAt(start, 660, .3);
+          const at = put(await loadClip(VOICE.rest(r)), start + .4) + 2;
+          await fill(tips, (set - 1) * 2, at, start + dur - (ten ? 11.5 : 4), 2.5);
+          if (ten) put(await loadClip(VOICE.ten), start + dur - 10);
+          countdown(start + dur);
+          segs.push({ i, set, phase: 'rest', start, end: start + dur });
+          t = start + dur;
+        }
+        phase = 'work';
+      }
+    }
+  }
+  beepAt(t, 880, .15); beepAt(t + .18, 1175, .3);
+  const endAt = put(await loadClip(VOICE.end), t + .9) + 1;
+  segs.push({ i: total - 1, set: 1, phase: 'end', start: t, end: endAt });
+  return { segs, sounds, length: endAt };
+}
+function mixPlan(plan) {
+  const x = new Float32Array(Math.ceil(plan.length * VRATE) + VRATE);
+  plan.sounds.forEach(s => {
+    const o = Math.round(s.at * VRATE);
+    if (s.c) { for (let k = 0; k < s.c.length && o + k < x.length; k++) x[o + k] += s.c[k] * .9; }
+    else {
+      const [f, d, v] = s.beep, n = Math.round(d * VRATE);
+      for (let k = 0; k < n && o + k < x.length; k++) x[o + k] += Math.sin(2 * Math.PI * f * k / VRATE) * v * Math.pow(.0001 / v, k / n) * 1.6;
+    }
+  });
+  return x;
+}
+async function voiceGoto(i, set, phase) {
+  if (!P) return;
+  const me = P, a = voiceAudio();
+  me.rebuilding = true;
+  try { a.pause(); } catch (e) { /* ignore */ }
+  let plan = null;
+  try { plan = await buildVoicePlan(i, set, phase); } catch (e) { plan = null; }
+  if (P !== me || me.finished) return;
+  if (!plan || !plan.sounds.some(s => s.c)) {   // fichiers voix introuvables : minuteur classique
+    me.voice = false; me.rebuilding = false;
+    toast('Guidage vocal indisponible : minuteur classique.');
+    P.i = i; P.set = set; startPhase(phase, phase === 'prep' ? PREP_SEC : phase === 'rest' ? curEx().rest : (curEx().mode === 'time' ? curEx().duration : null));
+    return;
+  }
+  if (voiceUrl) URL.revokeObjectURL(voiceUrl);
+  voiceUrl = URL.createObjectURL(wavBlob(mixPlan(plan)));
+  me.plan = plan; me.seg = null;
+  a.src = voiceUrl;
+  if (!me.paused) { try { await a.play(); } catch (e) { me.rebuilding = false; setPaused(true); } }
+  me.rebuilding = false;
+  voiceMediaSession();
+  tick(); if (me.paused) { me.seg = null; voiceSync(); }
+}
+function voiceMediaSession() {
+  if (!('mediaSession' in navigator) || !P) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: `Séance ${P.sessId}`, artist: 'Sangle · guidage vocal', artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] });
+    navigator.mediaSession.setActionHandler('play', () => setPaused(false));
+    navigator.mediaSession.setActionHandler('pause', () => setPaused(true));
+    navigator.mediaSession.setActionHandler('nexttrack', () => voiceSkip());
+  } catch (e) { /* ignore */ }
+}
+// met l'écran d'accord avec la position dans la piste
+function voiceSync() {
+  if (!P || !P.voice || !P.plan || P.rebuilding) return;
+  const tt = voiceEl.currentTime, segs = P.plan.segs;
+  const s = segs.find(g => tt >= g.start && tt < g.end) || (tt < segs[0].start ? segs[0] : segs[segs.length - 1]);
+  if (s !== P.seg) {
+    const first = !P.seg; P.seg = s;
+    if (s.phase !== 'end') {
+      P.i = s.i; P.set = s.set; P.phase = s.phase; P.dur = s.end - s.start; P.lastShown = null;
+      if (!first && document.visibilityState === 'visible') vib(s.phase === 'work' ? 200 : [120, 80, 120]);
+      renderPlayer();
+    }
+  }
+  if (s.phase === 'end') return;
+  const rem = Math.max(0, Math.ceil(s.end - tt));
+  if (rem !== P.lastShown) {
+    P.lastShown = rem;
+    const el = $('#pl-timer'); if (el) el.textContent = mmss(rem);
+    const bar = $('#pl-phasebar'); if (bar && P.dur) bar.style.width = `${Math.min(100, (tt - s.start) / P.dur * 100)}%`;
+  }
+}
+function voiceSkip() {
+  if (!P || !P.voice || !P.plan) return;
+  const segs = P.plan.segs, k = segs.indexOf(P.seg), nx = segs[k + 1];
+  if (!nx || nx.phase === 'end') return finishPlayer(true);
+  voiceEl.currentTime = nx.start + .01; voiceSync();
+}
+function voicePrev() {
+  if (!P || !P.voice || !P.plan) return;
+  const target = Math.max(0, P.phase === 'prep' || P.set === 1 ? P.i - 1 : P.i);
+  const s = P.plan.segs.find(g => g.i === target && g.phase === 'prep');
+  if (s) { voiceEl.currentTime = s.start + .01; voiceSync(); } else voiceGoto(target, 1, 'prep');
+}
+const phaseRem = () => P.voice
+  ? (P.seg ? Math.max(0, Math.ceil(P.seg.end - (voiceEl ? voiceEl.currentTime : 0))) : null)
+  : (P.endAt ? Math.max(0, Math.ceil(((P.paused ? P.remainMs : P.endAt - Date.now())) / 1000)) : null);
 
 function startPlayer(sessId, pre) {
   const s = sessById(sessId);
   P = { sessId, items: s.items, i: 0, set: 1, phase: 'prep', endAt: null, remainMs: 0, paused: false,
-        startedAt: Date.now(), pausedTotal: 0, pausedAt: null, easierUsed: new Set(), pre, timer: null, lastShown: null, finished: false };
+        startedAt: Date.now(), pausedTotal: 0, pausedAt: null, easierUsed: new Set(), pre, timer: null, lastShown: null, finished: false,
+        voice: !!S.settings.voice, plan: null, seg: null, rebuilding: false };
   s.items.forEach(it => { if (S.settings.easier[it.ex] && EX[it.ex].easier) P.easierUsed.add(it.ex); });
   lockScreen();
   P.timer = setInterval(tick, 200);
-  beginExercise(0);
+  if (P.voice) {
+    showOverlay('<div style="text-align:center;padding:30vh 0"><p>Préparation du guidage vocal…</p></div>');
+    voiceGoto(0, 1, 'prep').then(() => { if (P && P.voice) toast('Guidage vocal actif : vous pouvez verrouiller l’écran.'); });
+  } else beginExercise(0);
 }
 const curEx = () => resolveItem(P.items[P.i]);
 function startPhase(phase, durSec) {
@@ -1366,6 +1621,7 @@ function phaseEnd() {
 function tick() {
   if (!P || P.paused || P.finished) return;
   const el = $('#pl-elapsed'); if (el) el.textContent = mmss(elapsedSec());
+  if (P.voice) return voiceSync();
   if (!P.endAt) return;
   const remMs = P.endAt - Date.now();
   const rem = Math.max(0, Math.ceil(remMs / 1000));
@@ -1378,28 +1634,35 @@ function tick() {
   if (remMs <= 0) phaseEnd();
 }
 const elapsedSec = () => Math.floor((Date.now() - P.startedAt - P.pausedTotal - (P.paused ? Date.now() - P.pausedAt : 0)) / 1000);
-function togglePause() {
-  if (!P) return;
-  if (!P.paused) { P.paused = true; P.pausedAt = Date.now(); if (P.endAt) P.remainMs = P.endAt - Date.now(); }
-  else { P.paused = false; P.pausedTotal += Date.now() - P.pausedAt; if (P.endAt) P.endAt = Date.now() + P.remainMs; }
-  renderPlayer();
+function setPaused(flag) {
+  if (!P || P.finished || P.paused === flag) return;
+  if (flag) {
+    P.paused = true; P.pausedAt = Date.now();
+    if (P.voice) { if (voiceEl && !voiceEl.paused) voiceEl.pause(); } else if (P.endAt) P.remainMs = P.endAt - Date.now();
+  } else {
+    P.paused = false; P.pausedTotal += Date.now() - P.pausedAt;
+    if (P.voice) { if (voiceEl && voiceEl.paused && !P.rebuilding) { const pr = voiceEl.play(); if (pr && pr.catch) pr.catch(() => {}); } }
+    else if (P.endAt) P.endAt = Date.now() + P.remainMs;
+  }
+  if (!P.voice || P.plan) renderPlayer();
 }
+function togglePause() { if (P) setPaused(!P.paused); }
 function renderPlayer() {
   const r = curEx();
   const total = P.items.length;
   const overall = ((P.i + (P.set - 1) / r.sets) / total) * 100;
   const next = P.items[P.i + 1] ? resolveItem(P.items[P.i + 1]) : null;
   const hasEasy = !!EX[r.id].easier;
-  const rem = P.endAt ? Math.max(0, Math.ceil(((P.paused ? P.remainMs : P.endAt - Date.now())) / 1000)) : null;
+  const rem = phaseRem();
   let phaseLabel, center;
   if (P.phase === 'prep') {
     phaseLabel = '<span class="phase prep">Préparez-vous</span>';
-    center = `<div class="big-timer" id="pl-timer">${mmss(rem)}</div><p style="text-align:center">Mettez-vous en place. ${r.mode === 'time' ? 'Le minuteur démarre ensuite automatiquement.' : 'Vous validerez chaque série vous-même.'}</p>`;
+    center = `<div class="big-timer" id="pl-timer">${mmss(rem)}</div><p style="text-align:center">Mettez-vous en place. ${P.voice ? 'Écoutez les consignes ; le départ est annoncé par un bip.' : r.mode === 'time' ? 'Le minuteur démarre ensuite automatiquement.' : 'Vous validerez chaque série vous-même.'}</p>`;
   } else if (P.phase === 'work') {
     phaseLabel = `<span class="phase work">Série ${P.set} / ${r.sets}</span>`;
     center = r.mode === 'time'
       ? `<div class="big-timer" id="pl-timer">${mmss(rem)}</div>`
-      : `<div class="big-reps">${r.reps} rép.${r.perSide ? ' <small style="font-size:.45em">par côté</small>' : ''}</div><p style="text-align:center" class="muted">Lentement et contrôlé. Qualité avant quantité.</p><button class="btn-primary btn-block" id="pl-done" style="min-height:64px;font-size:1.15rem">✓ Série terminée</button>`;
+      : `<div class="big-reps">${r.reps} rép.${r.perSide ? ' <small style="font-size:.45em">par côté</small>' : ''}</div>${P.voice ? `<div class="big-timer" id="pl-timer" style="font-size:2.4rem">${mmss(rem)}</div><p style="text-align:center" class="muted">La voix compte chaque mouvement (un toutes les ${REP_TEMPO} secondes). Lentement et contrôlé.</p>` : '<p style="text-align:center" class="muted">Lentement et contrôlé. Qualité avant quantité.</p>'}<button class="btn-primary btn-block" id="pl-done" style="min-height:64px;font-size:1.15rem">✓ Série terminée</button>`;
   } else {
     phaseLabel = `<span class="phase rest">${esc(r.restLabel || 'Repos')}</span>`;
     center = `<div class="big-timer" id="pl-timer">${mmss(rem)}</div><p style="text-align:center">Prochaine : série ${P.set + 1} / ${r.sets}. Respirez, secouez les bras, relâchez.</p>`;
@@ -1411,7 +1674,8 @@ function renderPlayer() {
       <div>${phaseLabel}<h2 style="margin:.2em 0 0">${esc(r.name)}</h2><div class="muted">${esc(prescription(r))}</div></div>
       ${hasEasy ? `<button class="btn-easy" id="pl-easy" aria-pressed="${r.isEasy}">${r.isEasy ? '✓ Variante simple' : 'Variante plus simple'}</button>` : ''}
     </div>
-    ${P.endAt ? `<div class="progress" style="margin-top:12px"><div id="pl-phasebar" style="width:${P.dur ? 100 - (rem / P.dur) * 100 : 0}%"></div></div>` : ''}
+    ${rem !== null ? `<div class="progress" style="margin-top:12px"><div id="pl-phasebar" style="width:${P.dur ? 100 - (rem / P.dur) * 100 : 0}%"></div></div>` : ''}
+    ${P.voice ? '<p class="muted" style="text-align:center;margin:.3em 0 0">🔊 Guidage vocal : la séance continue écran verrouillé.</p>' : ''}
     ${center}
     ${P.paused ? '<div class="note warn"><p><strong>En pause.</strong> Prenez le temps qu’il faut (glycémie, eau, souffle).</p></div>' : ''}
     <div class="controls">
@@ -1432,15 +1696,16 @@ function renderPlayer() {
     </div>
   `);
   $('#pl-pause').onclick = togglePause;
-  $('#pl-skip').onclick = () => { if (P.phase === 'work' && curEx().mode === 'reps') workDone(); else phaseEnd(); };
-  $('#pl-prev').onclick = () => beginExercise(Math.max(0, P.phase === 'prep' || P.set === 1 ? P.i - 1 : P.i));
-  if ($('#pl-done')) $('#pl-done').onclick = () => { if (P.paused) togglePause(); workDone(); };
+  $('#pl-skip').onclick = () => { if (P.voice) return voiceSkip(); if (P.phase === 'work' && curEx().mode === 'reps') workDone(); else phaseEnd(); };
+  $('#pl-prev').onclick = () => { if (P.voice) return voicePrev(); beginExercise(Math.max(0, P.phase === 'prep' || P.set === 1 ? P.i - 1 : P.i)); };
+  if ($('#pl-done')) $('#pl-done').onclick = () => { if (P.paused) togglePause(); if (P.voice) voiceSkip(); else workDone(); };
   if ($('#pl-easy')) $('#pl-easy').onclick = () => {
     S.settings.easier[r.id] = !S.settings.easier[r.id]; save();
     if (S.settings.easier[r.id]) P.easierUsed.add(r.id);
     const nr = curEx();
     P.set = Math.min(P.set, nr.sets);
-    if (P.phase === 'work') startPhase('work', nr.mode === 'time' ? nr.duration : null);
+    if (P.voice) { let ph = P.phase; if (ph === 'rest' && (P.set >= nr.sets || !nr.rest)) ph = 'work'; voiceGoto(P.i, P.set, ph); }
+    else if (P.phase === 'work') startPhase('work', nr.mode === 'time' ? nr.duration : null);
     else renderPlayer();
     toast(S.settings.easier[r.id] ? 'Variante plus simple activée (mémorisée).' : 'Version standard rétablie.');
   };
@@ -1467,6 +1732,9 @@ function renderPlayer() {
 function finishPlayer(completed, reason) {
   if (!P || P.finished) return;
   P.finished = true; clearInterval(P.timer); unlockScreen();
+  if (voiceEl) { try { voiceEl.pause(); } catch (e) { } }
+  if (voiceUrl) { URL.revokeObjectURL(voiceUrl); voiceUrl = null; }
+  try { if ('mediaSession' in navigator) { navigator.mediaSession.metadata = null; ['play', 'pause', 'nexttrack'].forEach(a => navigator.mediaSession.setActionHandler(a, null)); } } catch (e) { }
   if (P.paused) { P.pausedTotal += Date.now() - P.pausedAt; P.paused = false; }
   const entry = {
     id: uid(), date: new Date().toISOString(), sessionId: P.sessId, durationSec: Math.max(0, Math.floor((Date.now() - P.startedAt - P.pausedTotal) / 1000)),
@@ -1475,7 +1743,7 @@ function finishPlayer(completed, reason) {
     exSec: exerciseSeconds(P.items, completed ? P.items.length : P.i, P.easierUsed)
   };
   S.sessions.push(entry); save();  // enregistrement immédiat, complété par le bilan
-  if (completed) { beep(880, .15); setTimeout(() => beep(1175, .3), 180); vib([200, 100, 200]); }
+  if (completed && !P.voice) { beep(880, .15); setTimeout(() => beep(1175, .3), 180); vib([200, 100, 200]); }
   openPost(entry);
   P = null;
 }

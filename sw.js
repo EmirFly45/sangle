@@ -1,11 +1,17 @@
 /* Service worker : fonctionnement hors-ligne (cache de l'application uniquement, aucune donnée personnelle)
    - La page (index.html) : réseau d'abord, pour avoir toujours la dernière version ; cache si hors-ligne.
-   - Icônes et manifeste : cache d'abord. */
-const CACHE = 'sangle-v5';
+   - Icônes, manifeste et voix (voice/*.mp3) : cache d'abord. */
+const CACHE = 'sangle-v6';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all(ASSETS.map(a => c.add(new Request(a, { cache: 'reload' })).catch(() => null)))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(async c => {
+    await Promise.all(ASSETS.map(a => c.add(new Request(a, { cache: 'reload' })).catch(() => null)));
+    try {   // fichiers de la voix, pour que le guidage vocal marche hors-ligne
+      const list = await (await fetch('./voice/list.json', { cache: 'reload' })).json();
+      await Promise.all(list.map(h => c.add('./voice/' + h + '.mp3').catch(() => null)));
+    } catch (err) { /* ignore */ }
+  }).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
