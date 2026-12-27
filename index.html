@@ -671,6 +671,15 @@ function parseCgmInput(text) {
     (Array.isArray(warr) ? warr : []).forEach(o => o && addW(o.type ?? o.activite ?? o.name, o.start ?? o.startDate ?? o.debut, o.end ?? o.endDate ?? o.fin, o.distance ?? o.distanceKm, o.kcal ?? o.energy ?? o.calories, o.duration ?? o.minutes));
   } else {
     const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    // Raccourci sans boucle : « DATES » puis une date par ligne, « VALEURS » puis une valeur par ligne (même ordre)
+    const di = lines.findIndex(l => /^dates?\s*:?$/i.test(l)), vi = lines.findIndex(l => /^valeurs?\s*:?$/i.test(l));
+    if (di >= 0 && vi > di) {
+      const ds = lines.slice(di + 1, vi), vs = lines.slice(vi + 1);
+      if (ds.length !== vs.length) throw new Error(`Le nombre de dates (${ds.length}) et de valeurs (${vs.length}) ne correspond pas. Vérifiez que les deux bulles du Raccourci viennent du même « Rechercher des échantillons de santé ».`);
+      ds.forEach((d, i) => { const t = parseWhen(d), v = glucoseVal(vs[i]); if (isFinite(t) && isFinite(v)) g.push([t, v]); });
+      if (!g.length) throw new Error('Dates ou valeurs illisibles. Envoyez une capture des premières lignes collées.');
+      lines.length = 0;
+    }
     // CSV avec en-tête (ex. export Dexcom Clarity ou LibreView)
     let hdr = -1, ti = -1, gi = -1, sp = ',';
     for (let i = 0; i < Math.min(lines.length, 30) && hdr < 0; i++) {
@@ -1242,17 +1251,15 @@ function renderTracking() {
     </div>
     <div id="c-preview"></div>
     <details style="margin-top:12px">
-      <summary>Créer le Raccourci « Sangle capteur » (une seule fois, environ 10 min)</summary>
+      <summary>Créer le Raccourci « Sangle capteur » (une seule fois, environ 5 min)</summary>
       <ol class="cues">
         <li>Dans l’app <strong>Dexcom</strong> sur l’iPhone : Paramètres → Apple Santé → autoriser l’écriture de la glycémie. Dexcom l’envoie avec environ <strong>3 h de retard</strong> : importez le soir ou le lendemain.</li>
-        <li>App <strong>Raccourcis</strong> → « + ». Ajoutez <strong>Rechercher des échantillons de santé</strong> : Type « Glycémie », Date de début « au cours des 7 derniers jours », trier par Date de début.</li>
-        <li>Ajoutez <strong>Répéter avec chaque élément</strong>. Dedans : <strong>Formater la date</strong> (Date de début de l’élément, format ISO 8601 avec l’heure), puis <strong>Texte</strong> : <code>G;[Date formatée];[Valeur]</code>, puis <strong>Ajouter à la variable</strong> « Export ».</li>
-        <li>Ajoutez de nouveau <strong>Rechercher des échantillons de santé</strong> : Type « Entraînements », au cours des 7 derniers jours.</li>
-        <li><strong>Répéter avec chaque élément</strong> : formatez Date de début et Date de fin en ISO 8601, puis <strong>Texte</strong> : <code>W;[Type];[Début];[Fin];[Distance];[Énergie]</code> → <strong>Ajouter à la variable</strong> « Export ».</li>
-        <li>Terminez par <strong>Combiner le texte</strong> (Export, séparateur « Nouvelles lignes »), puis <strong>Copier dans le presse-papiers</strong>.</li>
-        <li>Lancez le raccourci, revenez ici, collez, puis « Analyser ». Une fois par semaine suffit : les doublons sont ignorés.</li>
+        <li>App <strong>Raccourcis</strong> → « + ». Ajoutez <strong>Rechercher des échantillons de santé</strong> : Type « Glycémie », Date de début « dans les 7 derniers jours », trier par Date de début.</li>
+        <li>Ajoutez <strong>Texte</strong> (pas de boucle « Répéter » : trop lente). Écrivez <code>DATES</code>, retour à la ligne, insérez la bulle <strong>Échantillons de Santé</strong> puis touchez-la → <strong>Date de début</strong>. Retour à la ligne, écrivez <code>VALEURS</code>, retour à la ligne, insérez de nouveau <strong>Échantillons de Santé</strong> → <strong>Valeur</strong>.</li>
+        <li>Ajoutez <strong>Copier dans le presse-papiers</strong> (Texte), puis éventuellement <strong>Afficher la notification</strong> « Données copiées ».</li>
+        <li>Lancez le raccourci (quelques secondes), revenez ici, collez, puis « Analyser ». Une fois par semaine suffit : les doublons sont ignorés.</li>
       </ol>
-      <p class="muted">Les noms des actions peuvent varier un peu selon la version d’iOS. Si « Entraînements » n’existe pas chez vous, importez seulement la glycémie : les séances guidées de l’app seront quand même reliées à la courbe.</p>
+      <p class="muted">Les noms des actions peuvent varier un peu selon la version d’iOS. Le format avec des lignes « G;date;glycémie » reste accepté. Les entraînements Apple Watch ne sont pas lisibles par Raccourcis sur certaines versions d’iOS : les séances guidées de l’app sont quand même reliées à la courbe.</p>
     </details>
     <details>
       <summary>Autre voie : export CSV de Dexcom Clarity</summary>
