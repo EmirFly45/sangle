@@ -1241,6 +1241,7 @@ function renderTracking() {
     <h2>Glycémie Dexcom et entraînements Apple Watch</h2>
     <p class="muted">Importez la courbe du capteur et vos marches, sorties vélo… L’app retrouve alors seule la glycémie avant, à la fin et 2 h après chaque activité, et repère les hypos dans les 12 h. Tout reste dans le téléphone.</p>
     ${(S.cgm || []).length || (S.workouts || []).length ? `<div class="note ok"><p>${(S.cgm || []).length ? `Capteur : <strong>${fmtNum(S.cgm.length)}</strong> mesures, du ${fmtDateTime(new Date(S.cgm[0][0]).toISOString())} au ${fmtDateTime(new Date(S.cgm[S.cgm.length - 1][0]).toISOString())}.` : 'Capteur : aucune mesure.'}<br>Montre : <strong>${(S.workouts || []).length}</strong> entraînement(s).</p></div>` : ''}
+    <button class="btn-primary" id="c-clip" style="width:100%;margin:6px 0 10px">📋 Coller les données du Raccourci et analyser</button>
     <label for="c-file">Importer un fichier (texte du Raccourci, ou CSV Dexcom Clarity)</label>
     <input type="file" id="c-file" accept=".txt,.csv,.json,text/plain,text/csv,application/json">
     <label for="c-text">… ou coller le texte copié par le Raccourci</label>
@@ -1588,6 +1589,15 @@ function bindTracking(v) {
     const rd = new FileReader();
     rd.onload = () => { $('#c-text').value = rd.result; $('#c-parse').click(); };
     rd.readAsText(f);
+  });
+  $('#c-clip').addEventListener('click', async () => {
+    try {
+      const t = await navigator.clipboard.readText();
+      if (!t || !t.trim()) { toast('Le presse-papiers est vide : relancez le Raccourci.'); return; }
+      $('#c-text').value = t; $('#c-parse').click();
+    } catch (err) {
+      toast('Collage refusé : touchez « Coller » quand l’iPhone le propose, ou collez dans la case.');
+    }
   });
   $('#c-parse').addEventListener('click', () => {
     try { showCgmPreview(parseCgmInput($('#c-text').value)); }
