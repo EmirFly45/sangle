@@ -1592,7 +1592,20 @@ function bindTracking(v) {
   });
   $('#c-clip').addEventListener('click', async () => {
     try {
-      const t = await navigator.clipboard.readText();
+      let t = '';
+      try { t = await navigator.clipboard.readText(); } catch (e) { }
+      if ((!t || !t.trim()) && navigator.clipboard.read) {
+        // Certains contenus copiés par Raccourcis ne sont pas lus par readText : on essaie tous les types
+        for (const it of await navigator.clipboard.read()) {
+          for (const ty of it.types) {
+            if (!/^text\//.test(ty)) continue;
+            let s = await (await it.getType(ty)).text();
+            if (ty === 'text/html') { const d = document.createElement('div'); d.innerHTML = s.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div)>/gi, '\n'); s = d.textContent; }
+            if (s && s.trim()) { t = s; break; }
+          }
+          if (t) break;
+        }
+      }
       if (!t || !t.trim()) { toast('Le presse-papiers est vide : relancez le Raccourci.'); return; }
       $('#c-text').value = t; $('#c-parse').click();
     } catch (err) {
