@@ -1,8 +1,8 @@
 /* Service worker : fonctionnement hors-ligne (cache de l'application uniquement, aucune donnée personnelle)
    - La page (index.html) : réseau d'abord, pour avoir toujours la dernière version ; cache si hors-ligne.
    - Icônes, manifeste et voix (voice/*.mp3) : cache d'abord. */
-const CACHE = 'sangle-v21';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+const CACHE = 'sangle-v22';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(async c => {

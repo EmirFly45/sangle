@@ -13,7 +13,7 @@
 <title>Sangle · Gainage &amp; posture</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{
   --bg:#f4f6f8; --surface:#ffffff; --surface2:#eef1f4; --line:#e2e7ec;
@@ -225,7 +225,16 @@ h1.hello{font-size:1.7rem;margin:.1em 0 .5em}
 .dl li{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:.95rem}
 .dl li:first-child{border-top:0}
 .dl .n{width:34px;font-weight:800;color:var(--muted);font-size:.76rem;line-height:1.1;text-align:center}
-button.d{background:transparent;border:0;padding:4px 0;min-height:0;border-radius:12px;font:inherit;font-size:.72rem;font-weight:700;color:var(--muted)}button.d.now{color:var(--text)}.dl li.tap{cursor:pointer}.dl .chev{color:var(--muted);font-size:1.2rem;margin-left:2px}.dl .x{flex:1}.tag.todo{background:var(--accent-soft);color:var(--accent);border-color:transparent;font-weight:700}.dl .ok{color:var(--accent);font-weight:900;font-size:1.1rem}.dl li.now{font-weight:800}
+button.d{background:transparent;border:0;padding:4px 0;min-height:0;border-radius:12px;font:inherit;font-size:.72rem;font-weight:700;color:var(--muted)}button.d.now{color:var(--text)}.dl li.tap{cursor:pointer}.dl .chev{color:var(--muted);font-size:1.2rem;margin-left:2px}.anim{margin:10px 0 0;background:#f3f7f9;border:1px solid var(--line);border-radius:14px;padding:6px 8px 8px;text-align:center}
+.anim svg{width:100%;height:auto;max-height:150px;display:block;margin:0 auto}.anim.big svg{max-height:200px}
+.anim-cap{font-weight:700;font-size:.92rem;min-height:1.35em;color:var(--text)}
+.anim .bd{fill:none;stroke:#24313d;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.anim .far{fill:none;stroke:#aebbc7;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.anim .hd{fill:#24313d}.anim .fl{stroke:#d3dbe2;stroke-width:2}
+.anim .eq{fill:none;stroke:#8d9aa7;stroke-width:2.5;stroke-linecap:round}.anim .eqs{stroke:#56636f;stroke-width:4;stroke-linecap:round}
+.anim .eqf{fill:#c9d2da}.anim .eqa{fill:#fff;stroke:#0d8a76;stroke-width:3}.anim .eqt{fill:none;stroke:#56636f;stroke-width:2.5}
+.anim .cb{stroke:#d08a2c;stroke-width:1.5;stroke-dasharray:3 2}.anim .br{fill:rgba(13,138,118,.25);stroke:#0d8a76;stroke-width:1.5}
+.dl .x{flex:1}.tag.todo{background:var(--accent-soft);color:var(--accent);border-color:transparent;font-weight:700}.dl .ok{color:var(--accent);font-weight:900;font-size:1.1rem}.dl li.now{font-weight:800}
 .mini{min-height:36px;padding:4px 12px;border-radius:10px;font-size:.9rem;background:var(--accent);color:#fff;border:0;font-weight:700}
 button.mini:disabled{background:var(--surface2);color:var(--muted)}
 .mini-p{min-height:38px;padding:4px 14px;border-radius:99px;background:var(--accent-soft);color:var(--accent);border:0;font-weight:800}
@@ -1219,6 +1228,7 @@ function exerciseBlock(item, sessId) {
       </div>
       ${hasEasy ? `<button class="btn-easy" data-easy="${item.ex}" aria-pressed="${r.isEasy}">${r.isEasy ? '✓ Variante simple' : 'Variante plus simple'}</button>` : ''}
     </div>
+    ${animBox(item.ex, r.isEasy)}
     <details>
       <summary>Consignes de posture</summary>
       <p class="muted">${esc(r.goal || EX[item.ex].goal)}</p>
@@ -1652,6 +1662,242 @@ function renderHome() {
   <a class="card goalrow" href="#programme">${ringSVG(frac, wk + '/8')}<div style="flex:1"><div style="font-weight:800">${w > 8 ? 'Programme terminé 🎉' : 'Objectif : sangle solide'}</div><div class="muted">Semaine ${wk} sur 8 · ${ph.name}</div></div><span class="muted" style="font-size:1.5rem">›</span></a>
   <p class="legal-line">⚠️ Aucun ajustement automatique d’insuline : tout réglage se valide avec ton équipe de diabétologie.</p>`;
 }
+
+/* ========================= ANIMATIONS DES EXERCICES ========================= */
+/* Bonhomme vu de profil. Chaque pose : P = bassin [x,y], t = angle du buste (degrés, 0 = droite, -90 = haut),
+   hand / hand2 = cible des mains (bras proche / loin) ou aa / aa2 = angle du bras tendu,
+   foot / foot2 = cible des pieds. Les longueurs des membres restent fixes (cinématique inverse). */
+const FIG = { torso: 36, ua: 16, fa: 15, th: 24, sh: 23, head: 7 };
+const FLOOR = 127;
+const dirv = a => [Math.cos(a * Math.PI / 180), Math.sin(a * Math.PI / 180)];
+function ik(root, target, L1, L2, s) {
+  const dx = target[0] - root[0], dy = target[1] - root[1];
+  let d = Math.hypot(dx, dy) || 0.001;
+  const u = [dx / d, dy / d];
+  d = Math.min(Math.max(d, Math.abs(L1 - L2) + 0.5), L1 + L2 - 0.05);
+  const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+  const pp = [-u[1] * s, u[0] * s];
+  return [[root[0] + a * u[0] + h * pp[0], root[1] + a * u[1] + h * pp[1]], [root[0] + d * u[0], root[1] + d * u[1]]];
+}
+function figJoints(s) {
+  const J = { P: s.P }, td = dirv(s.t);
+  J.N = [s.P[0] + FIG.torso * td[0], s.P[1] + FIG.torso * td[1]];
+  const ho = s.ho == null ? 11 : s.ho;
+  J.H = [J.N[0] + ho * td[0], J.N[1] + ho * td[1]];
+  const arm = (aa, hand) => {
+    if (aa != null) { const v = dirv(aa); return [[J.N[0] + FIG.ua * v[0], J.N[1] + FIG.ua * v[1]], [J.N[0] + (FIG.ua + FIG.fa) * v[0], J.N[1] + (FIG.ua + FIG.fa) * v[1]]]; }
+    return ik(J.N, hand, FIG.ua, FIG.fa, s.eb == null ? 1 : s.eb);
+  };
+  [J.Ea, J.Ha] = arm(s.aa, s.hand);
+  [J.Eb, J.Hb] = arm(s.aa2 != null ? s.aa2 : (s.hand2 ? null : s.aa), s.hand2 || s.hand);
+  [J.Ka, J.Fa] = ik(s.P, s.foot, FIG.th, FIG.sh, s.kb == null ? -1 : s.kb);
+  [J.Kb, J.Fb] = ik(s.P, s.foot2 || s.foot, FIG.th, FIG.sh, s.kb == null ? -1 : s.kb);
+  return J;
+}
+const fx = n => Math.round(n * 10) / 10;
+const pl = (pts, cls) => `<polyline class="${cls}" points="${pts.map(p => fx(p[0]) + ',' + fx(p[1])).join(' ')}"/>`;
+const ln = (x1, y1, x2, y2, cls = 'eq') => `<line class="${cls}" x1="${fx(x1)}" y1="${fx(y1)}" x2="${fx(x2)}" y2="${fx(y2)}"/>`;
+const ci = (x, y, r, cls = 'eq') => `<circle class="${cls}" cx="${fx(x)}" cy="${fx(y)}" r="${fx(r)}"/>`;
+const rc = (x, y, w, h, cls = 'eqf') => `<rect class="${cls}" x="${fx(x)}" y="${fx(y)}" width="${fx(w)}" height="${fx(h)}" rx="2"/>`;
+function drawFig(A, s) {
+  const J = figJoints(s);
+  return ln(4, FLOOR + 2, 216, FLOOR + 2, 'fl')
+    + (A.back ? A.back(J, s) : '')
+    + pl([J.Fb, J.Kb, J.P], 'far') + pl([J.Hb, J.Eb, J.N], 'far')
+    + pl([J.P, J.N], 'bd') + ci(J.H[0], J.H[1], FIG.head, 'hd')
+    + pl([J.Fa, J.Ka, J.P], 'bd') + pl([J.Ha, J.Ea, J.N], 'bd')
+    + (A.front ? A.front(J, s) : '');
+}
+const ease = x => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+function lerpPose(a, b, k) {
+  const o = { ...b };
+  for (const key in b) {
+    const va = a[key], vb = b[key];
+    if (typeof vb === 'number' && typeof va === 'number' && key !== 'eb' && key !== 'kb') o[key] = va + (vb - va) * k;
+    else if (Array.isArray(vb) && Array.isArray(va)) o[key] = vb.map((v, i) => va[i] + (v - va[i]) * k);
+  }
+  return o;
+}
+function prepAnim(A) {
+  if (A._f) return A;
+  let cur = {};
+  A._f = A.frames.map(f => { cur = { ...cur, ...f }; return cur; });
+  A._T = A._f.reduce((t, f) => t + (f.m == null ? 0.8 : f.m) + (f.h == null ? 0.3 : f.h), 0);
+  return A;
+}
+function animAt(A, sec) {
+  prepAnim(A);
+  let t = sec % A._T;
+  const F = A._f;
+  for (let i = 0; i < F.length; i++) {
+    const m = F[i].m == null ? 0.8 : F[i].m, h = F[i].h == null ? 0.3 : F[i].h;
+    if (t < m + h) {
+      const prev = F[(i - 1 + F.length) % F.length];
+      return { s: t < m ? lerpPose(prev, F[i], ease(t / m)) : F[i], c: F[i].c || '' };
+    }
+    t -= m + h;
+  }
+  return { s: F[0], c: F[0].c || '' };
+}
+
+/* ---- décors ---- */
+const ROWER = J => ln(18, 110, 196, 110) + rc(172, 84, 26, 26) + ci(185, 97, 8, 'eq')
+  + ln(135, 95, 142, 110) + rc(J.P[0] - 9, J.P[1] + 3, 18, 5);
+const ROWER_F = J => ln(178, 92, J.Ha[0], J.Ha[1], 'cb') + ln(J.Ha[0], J.Ha[1] - 4, J.Ha[0], J.Ha[1] + 4, 'eqs');
+const BAR = () => ln(60, 5, 160, 5, 'eqs') + ln(60, 5, 60, 0) + ln(160, 5, 160, 0);
+const CHAIR = () => rc(128, 99, 34, 5) + ln(131, 104, 131, FLOOR) + ln(159, 104, 159, FLOOR) + ln(160, 99, 160, 72);
+const STACK = () => ln(170, 4, 170, FLOOR) + ln(100, 4, 170, 4) + rc(176, 70, 18, 40);
+const easyOf = (base, over) => ({ ...base, _f: null, frames: over });
+
+const ROW_FR = [
+  { P: [108, 101], t: -65, hand: [152, 80], foot: [137, 106], kb: -1, eb: 1, c: 'Départ : bras tendus, dos droit', m: 0.7, h: 0.4 },
+  { P: [96, 101], t: -70, hand: [138, 73], c: '1. Pousse avec les jambes', m: 0.6, h: 0.05 },
+  { P: [91, 101], t: -105, hand: [110, 78], c: '2. Bascule le buste', m: 0.4, h: 0.05 },
+  { hand: [93, 84], c: '3. Tire les bras vers le ventre', m: 0.4, h: 0.4 },
+  { hand: [110, 78], c: 'Retour : 1. les bras', m: 0.4, h: 0.05 },
+  { t: -65, hand: [135, 78], c: '2. le buste vers l’avant', m: 0.5, h: 0.05 },
+];
+const ANIMS = {
+  rameur_echauffement: { back: ROWER, front: ROWER_F, frames: ROW_FR },
+  rameur_echauffement_easy: { back: ROWER, front: ROWER_F, frames: [
+    { P: [102, 101], t: -90, hand: [132, 70], foot: [138, 106], kb: -1, c: 'Bras tendus, buste droit', m: 0.8, h: 0.3 },
+    { P: [92, 101], hand: [122, 70], c: 'Pousse seulement avec les jambes', m: 0.8, h: 0.3 },
+  ] },
+  rameur_intervalles: { back: ROWER, front: ROWER_F, frames: ROW_FR.map(f => ({ ...f, m: (f.m || 0.6) * 0.75 })) },
+  roue_genoux: { front: J => ci(J.Ha[0], 119, 8, 'eqa') + ln(J.Ha[0] - 10, 119, J.Ha[0] + 10, 119, 'eqs'), frames: [
+    { P: [74, 103.3], t: -27, hand: [106, 118], foot: [47, 127], kb: -1, c: 'Bassin rentré, fessiers serrés', m: 1, h: 0.6 },
+    { P: [83.8, 107.3], t: -12, hand: [143, 118.5], c: 'Avance un peu (20 à 40 cm), dos plat', m: 1.4, h: 0.3 },
+    { P: [74, 103.3], t: -27, hand: [106, 118], c: 'Reviens avec les abdos, en expirant', m: 1.4, h: 0.6 },
+  ] },
+  roue_genoux_easy: { frames: [
+    { P: [93.1, 120.6], t: -15.5, hand: [143, 127], foot: [47, 127], kb: -1, eb: 1, c: 'Genoux et avant-bras au sol, corps droit', m: 1.5, h: 1.5 },
+    { P: [93.1, 120], c: 'Fessiers serrés, respire normalement', m: 1.5, h: 1.5 },
+  ] },
+  suspension_active: { back: BAR, frames: [
+    { P: [110, 73], t: -90, ho: 5, hand: [110, 6], foot: [106, 113], kb: -1, eb: 1, c: 'Suspends-toi (monte avec une chaise)', m: 0.8, h: 1.2 },
+    { P: [110, 70], ho: 11, hand: [110, 4], foot: [106, 110], c: 'Épaules basses, loin des oreilles : tiens', m: 0.8, h: 2 },
+  ] },
+  suspension_active_easy: { back: () => BAR() + CHAIR(), frames: [
+    { P: [113, 73], t: -95, ho: 6, hand: [110, 6], foot: [140, 100], kb: -1, eb: 1, c: 'Pieds sur la chaise pour t’aider', m: 0.8, h: 1.2 },
+    { P: [113, 70], ho: 11, hand: [110, 4], c: 'Épaules basses, loin des oreilles : tiens', m: 0.8, h: 2 },
+  ] },
+  tirage_scapulaire: { back: BAR, frames: [
+    { P: [110, 73], t: -90, ho: 5, hand: [110, 6], foot: [106, 113], kb: -1, eb: 1, c: 'Bras tendus', m: 0.9, h: 0.5 },
+    { P: [110, 69], ho: 11, hand: [110, 4], foot: [106, 109], c: 'Omoplates en bas : le corps monte un peu', m: 0.9, h: 1 },
+  ] },
+  tirage_scapulaire_easy: { back: () => BAR() + CHAIR(), frames: [
+    { P: [113, 73], t: -95, ho: 5, hand: [110, 6], foot: [140, 100], kb: -1, eb: 1, c: 'Pieds sur la chaise, bras tendus', m: 0.9, h: 0.5 },
+    { P: [113, 69], ho: 11, hand: [110, 4], c: 'Omoplates en bas, sans plier les coudes', m: 0.9, h: 1 },
+  ] },
+  demi_traction: { back: () => BAR() + CHAIR(), frames: [
+    { P: [113.1, 72.9], t: -95, hand: [110, 6], foot: [140, 100], kb: -1, eb: 1, c: 'Pieds sur la chaise pour t’aider', m: 1, h: 0.4 },
+    { P: [113.1, 61.9], c: 'Monte à mi-hauteur, coudes vers les côtes', m: 1, h: 0.4 },
+    { P: [113.1, 72.9], c: 'Redescends lentement', m: 1.6, h: 0.4 },
+  ] },
+  dead_bug: { frames: [
+    { P: [120, 120], t: 180, hand: [84, 89], foot: [143, 97], kb: -1, eb: 1, c: 'Bas du dos plaqué au sol', m: 1, h: 0.6 },
+    { hand: [55, 113], hand2: [84, 89], foot: [143, 97], foot2: [166, 112], c: 'Bras et jambe opposés, lentement', m: 1.5, h: 0.4 },
+    { hand: [84, 89], hand2: [84, 89], foot: [143, 97], foot2: [143, 97], c: 'Reviens au centre', m: 1.2, h: 0.3 },
+    { hand: [84, 89], hand2: [55, 113], foot: [166, 112], foot2: [143, 97], c: 'Autre côté : le dos reste collé', m: 1.5, h: 0.4 },
+    { hand: [84, 89], hand2: [84, 89], foot: [143, 97], foot2: [143, 97], c: 'Reviens au centre', m: 1.2, h: 0.3 },
+  ] },
+  dead_bug_easy: { frames: [
+    { P: [120, 120], t: 180, hand: [84, 89], foot: [146, 126], kb: -1, eb: 1, c: 'Pieds au sol, bas du dos plaqué', m: 1, h: 0.6 },
+    { foot: [146, 126], foot2: [165, 126], c: 'Fais glisser une jambe, talon au sol', m: 1.5, h: 0.4 },
+    { foot2: [146, 126], c: 'Reviens', m: 1.2, h: 0.3 },
+    { foot: [165, 126], c: 'Autre jambe, le dos reste collé', m: 1.5, h: 0.4 },
+    { foot: [146, 126], c: 'Reviens', m: 1.2, h: 0.3 },
+  ] },
+  bird_dog: { frames: [
+    { P: [80, 103], t: -11, ho: 10, hand: [115, 127], foot: [57, 127], kb: -1, eb: 1, c: 'Dos plat comme une table', m: 1, h: 0.6 },
+    { hand: [145, 92], foot2: [34, 101], c: 'Bras devant, jambe opposée derrière', m: 1.4, h: 1 },
+    { hand: [115, 127], foot2: [57, 127], c: 'Reviens lentement', m: 1.2, h: 0.3 },
+    { hand2: [145, 92], foot: [34, 101], c: 'Autre côté : le bassin ne bouge pas', m: 1.4, h: 1 },
+    { hand2: [115, 127], foot: [57, 127], c: 'Reviens lentement', m: 1.2, h: 0.3 },
+  ] },
+  bird_dog_easy: { frames: [
+    { P: [80, 103], t: -11, ho: 10, hand: [115, 127], foot: [57, 127], kb: -1, eb: 1, c: 'Dos plat, mains au sol', m: 1, h: 0.6 },
+    { foot2: [34, 101], c: 'Tends une jambe derrière', m: 1.4, h: 1 },
+    { foot2: [57, 127], c: 'Reviens lentement', m: 1.2, h: 0.3 },
+    { foot: [34, 101], c: 'Autre jambe', m: 1.4, h: 1 },
+    { foot: [57, 127], c: 'Reviens lentement', m: 1.2, h: 0.3 },
+  ] },
+  pont_fessier: { frames: [
+    { P: [120, 118], t: 180, hand: [114, 124], foot: [150, 127], kb: -1, eb: 1, c: 'Pieds à plat, bassin rentré', m: 1, h: 0.5 },
+    { P: [115, 99], t: 150, c: 'Monte en serrant les fessiers', m: 1.2, h: 0.8 },
+    { P: [120, 118], t: 180, c: 'Redescends doucement', m: 1.4, h: 0.4 },
+  ] },
+  pont_fessier_easy: { frames: [
+    { P: [120, 118], t: 180, hand: [114, 124], foot: [150, 127], kb: -1, eb: 1, c: 'Pieds à plat, bassin rentré', m: 1, h: 0.5 },
+    { P: [118, 110], t: 165, c: 'Monte un petit peu, fessiers serrés', m: 1.1, h: 0.8 },
+    { P: [120, 118], t: 180, c: 'Redescends doucement', m: 1.2, h: 0.4 },
+  ] },
+  retour_calme: { front: (J, s) => ci((J.P[0] + J.N[0]) / 2, J.P[1] - 6, s.b, 'br'), frames: [
+    { P: [120, 118], t: 180, hand: [104, 111], foot: [150, 127], kb: -1, eb: -1, b: 6, c: 'Inspire 4 s par le nez : le ventre gonfle', m: 4, h: 0.2 },
+    { b: 1.5, c: 'Expire lentement 6 s', m: 6, h: 0.3 },
+  ] },
+  cardio_echauffement: { back: () => rc(84, 76, 20, 5) + ln(95, 80, 120, 105) + ln(133, 52, 140, 112) + ln(128, 52, 138, 52, 'eqs') + ln(100, 124, 170, 124) + ln(120, 105, 140, 112) + ci(120, 105, 12, 'eqt'),
+    frames: Array.from({ length: 8 }, (_, i) => {
+      const a = dirv(i * 45), b = dirv(i * 45 + 180);
+      return { P: [95, 78], t: -70, hand: [133, 54], kb: -1, eb: 1, foot: [120 + 12 * a[0], 105 + 12 * a[1]], foot2: [120 + 12 * b[0], 105 + 12 * b[1]], m: 0.2, h: 0, c: 'Rythme facile : tu peux parler' };
+    }) },
+  tirage_vertical: { back: () => STACK() + rc(88, 103, 26, 6) + rc(116, 86, 14, 6), front: J => ln(100, 4, J.Ha[0], J.Ha[1], 'cb') + ln(J.Ha[0] - 16, J.Ha[1], J.Ha[0] + 16, J.Ha[1], 'eqs'), frames: [
+    { P: [100, 101], t: -100, hand: [100, 36], foot: [126, 127], kb: -1, eb: 1, c: 'Bras tendus, poitrine haute', m: 0.8, h: 0.4 },
+    { hand: [104, 64], c: 'Tire vers le haut de la poitrine, coudes vers les côtes', m: 1.2, h: 0.5 },
+    { hand: [100, 36], c: 'Remonte lentement', m: 1.6, h: 0.3 },
+  ] },
+  tirage_horizontal: { back: () => rc(56, 112, 56, 6) + ln(128, 98, 134, 118) + ci(184, 104, 6), front: J => ln(184, 104, J.Ha[0], J.Ha[1], 'cb') + ci(J.Ha[0], J.Ha[1], 3, 'eqa'), frames: [
+    { P: [80, 108], t: -80, hand: [116, 80], foot: [130, 110], kb: -1, eb: 1, c: 'Bras tendus, dos droit', m: 0.8, h: 0.4 },
+    { t: -90, hand: [94, 88], c: 'Tire vers le nombril, serre les omoplates', m: 1.2, h: 0.5 },
+    { t: -80, hand: [116, 80], c: 'Reviens lentement, sans arrondir le dos', m: 1.6, h: 0.3 },
+  ] },
+  pallof: { front: J => ci(J.Ha[0], J.Ha[1], 3.5, 'eqa'), frames: [
+    { P: [100, 81], t: -90, hand: [108, 55], foot: [96, 127], foot2: [106, 127], kb: -1, eb: 1, c: 'Câble sur le côté : poignée contre le sternum', m: 0.8, h: 0.6 },
+    { hand: [130, 52], c: 'Pousse devant : le buste ne tourne pas', m: 1, h: 2 },
+    { hand: [108, 55], c: 'Ramène à la poitrine', m: 1, h: 0.4 },
+  ] },
+  bras_tendus: { back: () => ln(172, 4, 172, FLOOR) + ci(166, 14, 5), front: J => ln(166, 14, J.Ha[0], J.Ha[1], 'cb') + ln(J.Ha[0] - 3, J.Ha[1] - 9, J.Ha[0] + 3, J.Ha[1] + 9, 'eqs'), frames: [
+    { P: [95, 80], t: -75, aa: -25, foot: [92, 127], foot2: [100, 127], kb: -1, c: 'Bras tendus, côtes rentrées', m: 0.8, h: 0.4 },
+    { aa: 80, c: 'Descends vers les cuisses, bras toujours tendus', m: 1.3, h: 0.5 },
+    { aa: -25, c: 'Remonte lentement', m: 1.6, h: 0.3 },
+  ] },
+  etirement_espalier: { back: () => ln(176, 12, 176, FLOOR) + ln(198, 12, 198, FLOOR) + [30, 48, 66, 84, 102, 120].map(y => ln(176, y, 198, y)).join(''), frames: [
+    { P: [128, 81], t: -60, hand: [176, 84], foot: [126, 127], foot2: [130, 127], kb: -1, eb: 1, c: 'Mains sur un barreau, à hauteur de hanches', m: 1, h: 1 },
+    { P: [102, 81], t: -5, foot: [100, 127], foot2: [104, 127], c: 'Recule : dos plat, bras tendus', m: 2, h: 0.5 },
+    { P: [102, 83], t: 2, c: 'Laisse descendre la poitrine, respire', m: 2, h: 2.5 },
+    { P: [102, 81], t: -5, c: 'Respire lentement', m: 1.5, h: 0.3 },
+  ] },
+};
+ANIMS.rameur_intervalles_easy = ANIMS.rameur_echauffement;
+function animKey(id, easy) { return easy && ANIMS[id + '_easy'] ? id + '_easy' : id; }
+function animBox(id, easy, big) {
+  const k = animKey(id, easy);
+  if (!ANIMS[k]) return '';
+  const st = animAt(ANIMS[k], animClock());
+  return `<figure class="anim ${big ? 'big' : ''}"><svg class="anim-svg" data-anim="${k}" viewBox="0 0 220 135" role="img" aria-label="Animation : la bonne façon de faire">${drawFig(ANIMS[k], st.s)}</svg><figcaption class="anim-cap">${esc(st.c)}</figcaption></figure>`;
+}
+const ANIM_T0 = performance.now();
+const animClock = () => (performance.now() - ANIM_T0) / 1000;
+let animLast = 0;
+function animTick(now) {
+  const els = document.querySelectorAll('svg.anim-svg');
+  if (!els.length || document.hidden) { setTimeout(() => requestAnimationFrame(animTick), 400); return; }
+  if (now - animLast > 33) {
+    animLast = now;
+    const sec = animClock();
+    els.forEach(svg => {
+      const A = ANIMS[svg.dataset.anim]; if (!A) return;
+      const r = svg.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) return;
+      const st = animAt(A, sec);
+      svg.innerHTML = drawFig(A, st.s);
+      const cap = svg.nextElementSibling;
+      if (cap && cap.textContent !== st.c) cap.textContent = st.c;
+    });
+  }
+  requestAnimationFrame(animTick);
+}
+requestAnimationFrame(animTick);
 
 /* ---------- Détail d'un jour (programme + ce qui a été fait) ---------- */
 function openDay(dk, code) {
@@ -2854,6 +3100,7 @@ function renderPlayer() {
       <div class="row" style="flex-wrap:nowrap;align-items:flex-start">${actIcon(exIcon(r.id), 'lg')}<div>${phaseLabel}<h2 style="margin:.2em 0 0">${esc(r.name)}</h2><div class="muted">${esc(prescription(r))}</div></div></div>
       ${hasEasy ? `<button class="btn-easy" id="pl-easy" aria-pressed="${r.isEasy}">${r.isEasy ? '✓ Variante simple' : 'Variante plus simple'}</button>` : ''}
     </div>
+    ${animBox(r.id, r.isEasy, true)}
     ${isLoadEx(r.id) ? loadBox(r.id) : ''}
     ${rem !== null ? `<div class="progress" style="margin-top:12px"><div id="pl-phasebar" style="width:${P.dur ? 100 - (rem / P.dur) * 100 : 0}%"></div></div>` : ''}
     ${P.voice ? '<p class="muted" style="text-align:center;margin:.3em 0 0">🔊 Guidage vocal : la séance continue écran verrouillé.</p>' : ''}
