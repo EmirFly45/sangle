@@ -121,8 +121,8 @@ ul.stop li{color:#ffc2c2}
 .act.xs{width:26px;height:26px;border-radius:8px;vertical-align:middle;margin-right:8px}.act.xs svg{width:16px;height:16px}
 .act.lg{width:56px;height:56px;border-radius:16px}.act.lg svg{width:32px;height:32px}
 .act.tapis,.act.marche{--c:#7bd389}.act.velo{--c:#5cb8ff}.act.rameur{--c:#4fd1c5}.act.course{--c:#ff9f5c}
-.act.gainage,.act.roue,.act.deadbug{--c:#f5c451}.act.posture,.act.pont,.act.calme{--c:#b794f6}.act.force,.act.barre{--c:#ff7a6b}
-.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 6px}
+.act.gainage,.act.roue,.act.deadbug{--c:#f5c451}.act.posture,.act.pont,.act.calme{--c:#b794f6}.act.force,.act.barre,.act.cable{--c:#ff7a6b}
+.picks{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:4px 0 6px}
 .pick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;min-height:96px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);color:var(--text);font-weight:600;font-size:.92rem}
 .pick[aria-pressed="true"]{border-color:var(--accent);background:#1d3a36}
 table{width:100%;border-collapse:collapse;font-size:.92rem}
@@ -495,6 +495,100 @@ const EX = {
       'Faites le point : faim inhabituelle, tremblements, sueurs ? Si oui, contrôlez la glycémie.'
     ],
     stop: []
+  },
+  /* ----- Salle : station à câbles (module de musculation) ----- */
+  cardio_echauffement: {
+    name: 'Échauffement vélo ou tapis', equip: 'Vélo ou tapis', mode: 'time', sets: 1, duration: 300, rest: 0,
+    goal: 'Monter en température avant de tirer des charges : cœur, épaules et dos.',
+    cues: [
+      'Vélo résistance basse, ou tapis à 4 ou 5 kilomètres heure sans pente.',
+      'Rythme facile : vous devez pouvoir parler normalement.',
+      'Pendant la dernière minute, faites des cercles d’épaules vers l’arrière.',
+      'Dos droit, épaules basses et relâchées.'
+    ],
+    stop: [STOP_HYPO],
+    easier: { name: 'Échauffement court vélo ou tapis', duration: 180, cues: ['Rythme très facile pendant 3 minutes.', 'Dos droit, épaules relâchées.'], stop: [STOP_HYPO] }
+  },
+  tirage_vertical: {
+    name: 'Tirage vertical à la poulie haute', equip: 'Station à câbles', mode: 'reps', sets: 2, reps: 10, rest: 75,
+    goal: 'Renforcer le haut du dos et apprendre à abaisser les épaules : la base d’une bonne posture.',
+    cues: [
+      'Réglez une charge légère : à la fin de la série, vous devez pouvoir en faire encore 4 ou 5.',
+      'Assis, cuisses bien calées sous les boudins, pieds à plat.',
+      'Mains un peu plus larges que les épaules sur la grande barre.',
+      'Abaissez d’abord les épaules, puis tirez la barre vers le haut de la poitrine, coudes vers les côtes.',
+      'Buste à peine incliné en arrière, ventre serré : pas de balancement.',
+      'Remontez lentement en 3 secondes, bras presque tendus en haut.'
+    ],
+    stop: ['Ne tirez jamais la barre derrière la nuque.', 'Stop si l’épaule pince ou fait mal.'],
+    easier: {
+      name: 'Tirage vertical prise serrée, charge minimale',
+      cues: ['Prenez la poignée triangle, paumes face à face.', 'Charge la plus légère.', 'Abaissez les épaules, puis tirez jusqu’au menton seulement.', 'Remontez lentement.'],
+      stop: ['Stop si l’épaule pince.']
+    }
+  },
+  tirage_horizontal: {
+    name: 'Tirage horizontal assis', equip: 'Station à câbles', mode: 'reps', sets: 2, reps: 12, rest: 75,
+    goal: 'Muscler le milieu du dos et ouvrir la poitrine, contre le dos rond.',
+    cues: [
+      'Charge légère. Assis sur le banc, pieds sur les cale-pieds, genoux légèrement pliés.',
+      'Poignée triangle, bras tendus devant, dos droit et poitrine haute.',
+      'Tirez la poignée vers le nombril en serrant les omoplates l’une vers l’autre.',
+      'Le buste reste immobile : on ne se jette pas en arrière.',
+      'Tenez 1 seconde, puis laissez revenir lentement les bras.'
+    ],
+    stop: ['Stop si le bas du dos s’arrondit ou tire.'],
+    easier: {
+      name: 'Tirage horizontal assis, amplitude courte',
+      cues: ['Charge la plus légère, genoux plus pliés.', 'Tirez seulement à mi-chemin, en serrant les omoplates.', 'Dos bien droit.'],
+      stop: ['Stop si le bas du dos tire.']
+    }
+  },
+  pallof: {
+    name: 'Pallof press (anti-rotation)', equip: 'Station à câbles', mode: 'time', sets: 4, duration: 30, rest: 20, restLabel: 'Changez de côté',
+    goal: 'Le meilleur exercice de sangle abdominale à la poulie : le tronc apprend à résister à la rotation, sans charger le dos.',
+    cues: [
+      'Poulie réglable à hauteur de poitrine, poignée en D, charge très légère.',
+      'Debout de profil à la poulie, à un grand pas, poignée contre le sternum à deux mains.',
+      'Pieds largeur de hanches, genoux souples, fessiers serrés.',
+      'Poussez les bras droit devant vous : le câble essaie de vous tourner, vous ne bougez pas.',
+      'Tenez 2 secondes bras tendus, ramenez la poignée au sternum, et recommencez.',
+      'Respirez normalement. À chaque série, changez de côté.'
+    ],
+    stop: ['Stop si le bas du dos fait mal.'],
+    easier: {
+      name: 'Pallof press tenu, près de la poulie', sets: 4, duration: 20, rest: 20,
+      cues: ['Rapprochez-vous de la poulie et prenez la charge la plus légère.', 'Pieds plus écartés.', 'Gardez simplement les bras tendus devant vous, sans bouger le buste.'],
+      stop: ['Stop si le bas du dos fait mal.']
+    }
+  },
+  bras_tendus: {
+    name: 'Tirage bras tendus à la poulie haute', equip: 'Station à câbles', mode: 'reps', sets: 2, reps: 12, rest: 60,
+    goal: 'Dos et sangle abdominale ensemble : les abdominaux empêchent le dos de se cambrer.',
+    cues: [
+      'Poulie haute, barre droite ou corde, charge légère.',
+      'Debout face à la poulie, un pas en arrière, buste légèrement penché, bras tendus.',
+      'Côtes rentrées et ventre serré avant de bouger.',
+      'Descendez la barre jusqu’aux cuisses en gardant les bras presque tendus.',
+      'Remontez lentement, sans laisser le dos se creuser.'
+    ],
+    stop: ['Stop si l’épaule pince ou si le bas du dos se cambre.'],
+    easier: {
+      name: 'Tirage bras tendus, amplitude courte',
+      cues: ['Charge la plus légère.', 'Descendez seulement jusqu’au niveau du ventre.', 'Ventre serré, dos immobile.'],
+      stop: ['Stop si l’épaule pince.']
+    }
+  },
+  etirement_espalier: {
+    name: 'Étirements à l’espalier', equip: 'Espalier', mode: 'time', sets: 1, duration: 90, rest: 0,
+    goal: 'Relâcher le dos et les épaules après le tirage, et faire redescendre le cœur.',
+    cues: [
+      'Mains sur un barreau à hauteur de hanches, reculez jusqu’à avoir le dos plat, bras tendus.',
+      'Laissez la poitrine descendre doucement : étirement du dos et de l’arrière des cuisses.',
+      'Respirez lentement : inspirez 4 secondes, expirez 6 secondes.',
+      'Pour finir, debout, roulez les épaules vers l’arrière, lentement.'
+    ],
+    stop: ['Ne forcez pas : l’étirement doit rester agréable.']
   }
 };
 
@@ -504,8 +598,11 @@ const SESS = [
   { id: 'B', name: 'B · Dos & posture', focus: 'Omoplates, fessiers et stabilité du dos.',
     items: [{ ex: 'rameur_echauffement', set: { duration: 150 } }, { ex: 'tirage_scapulaire' }, { ex: 'bird_dog' }, { ex: 'pont_fessier' }, { ex: 'retour_calme' }] },
   { id: 'C', name: 'C · Rameur & force', focus: 'Cardio doux en intervalles, abdominaux et tirage.',
-    items: [{ ex: 'rameur_echauffement', set: { duration: 90 } }, { ex: 'rameur_intervalles' }, { ex: 'roue_genoux', set: { sets: 2 } }, { ex: 'demi_traction' }, { ex: 'retour_calme' }] }
+    items: [{ ex: 'rameur_echauffement', set: { duration: 90 } }, { ex: 'rameur_intervalles' }, { ex: 'roue_genoux', set: { sets: 2 } }, { ex: 'demi_traction' }, { ex: 'retour_calme' }] },
+  { id: 'M', gym: true, name: 'M · Musculation station à câbles', focus: 'Dos, posture et sangle abdominale à la poulie, charges légères.',
+    items: [{ ex: 'cardio_echauffement' }, { ex: 'tirage_vertical' }, { ex: 'tirage_horizontal' }, { ex: 'pallof' }, { ex: 'bras_tendus' }, { ex: 'etirement_espalier' }] }
 ];
+const HOME_SESS = SESS.filter(s => !s.gym);
 const sessById = id => SESS.find(s => s.id === id);
 const PREP_SEC = 10;
 
@@ -644,11 +741,12 @@ const ICONS = {
   deadbug: '<circle cx="4.5" cy="15" r="2"/><path d="M6.5 16h9M9 16l-1-6.5M15.5 16l2.5-5.5M15.5 16l4.5-2M2 19h20"/>',
   pont: '<circle cx="4" cy="16" r="2"/><path d="M6 16.5L12 11l4 1.5 2 6M12 11l1 7.5M2 19h20"/>',
   calme: '<circle cx="12" cy="4.5" r="2"/><path d="M12 6.5v6.5M8 10.5l4-1.5 4 1.5M12 13l-5.5 4.5H19M3 20h18"/>',
+  cable: '<circle cx="12" cy="5.5" r="2.2"/><path d="M4 3h16M12 7.7V15M8 15h8M8 15v4M16 15v4"/>',
   autre: '<path d="M3 12h4l2-5 4 10 2-5h6"/>'
 };
 const actIcon = (k, size = '') => { k = ICONS[k] ? k : 'autre'; return `<span class="act ${k} ${size}" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS[k]}</svg></span>`; };
-const SESS_ICON = { A: 'gainage', B: 'posture', C: 'force' };
-const EX_ICON = { rameur_echauffement: 'rameur', rameur_intervalles: 'rameur', roue_genoux: 'roue', suspension_active: 'barre', tirage_scapulaire: 'barre', demi_traction: 'barre', dead_bug: 'deadbug', bird_dog: 'posture', pont_fessier: 'pont', retour_calme: 'calme' };
+const SESS_ICON = { A: 'gainage', B: 'posture', C: 'roue', M: 'force' };
+const EX_ICON = { rameur_echauffement: 'rameur', rameur_intervalles: 'rameur', roue_genoux: 'roue', suspension_active: 'barre', tirage_scapulaire: 'barre', demi_traction: 'barre', dead_bug: 'deadbug', bird_dog: 'posture', pont_fessier: 'pont', retour_calme: 'calme', cardio_echauffement: 'velo', tirage_vertical: 'cable', tirage_horizontal: 'cable', pallof: 'cable', bras_tendus: 'cable', etirement_espalier: 'calme' };
 const exIcon = id => EX_ICON[id] || 'autre';
 function kindIcon(k) {
   k = String(k || '');
@@ -1032,10 +1130,10 @@ function kindMessage(n) {
   return `${n} jours actifs : objectif souple atteint. Pensez à garder au moins 1 à 2 jours de repos.`;
 }
 function nextSuggested() {
-  const last = [...S.sessions].reverse().find(x => x.sessionId);
-  if (!last) return SESS[0];
-  const i = SESS.findIndex(s => s.id === last.sessionId);
-  return SESS[(i + 1) % SESS.length];
+  const last = [...S.sessions].reverse().find(x => x.sessionId && x.sessionId !== 'M');
+  if (!last) return HOME_SESS[0];
+  const i = HOME_SESS.findIndex(s => s.id === last.sessionId);
+  return HOME_SESS[(i + 1) % HOME_SESS.length];
 }
 
 /* ---------- Navigation ---------- */
@@ -1137,7 +1235,7 @@ function renderSessions() {
   return `
   <h1>Séances maison</h1>
   <p class="muted">8 à 12 minutes, 5 jours par semaine. Le bouton « Variante plus simple » est mémorisé pour chaque exercice : utilisez-le dès qu’une douleur lombaire ou à l’épaule apparaît.</p>
-  ${SESS.map(s => `
+  ${HOME_SESS.map(s => `
     <section class="card">
       <div class="row between"><div class="row" style="flex-wrap:nowrap">${actIcon(SESS_ICON[s.id])}<h2 style="margin:0">${esc(s.name)}</h2></div><span class="muted">≈ ${Math.round(sessionSeconds(s) / 60)} min</span></div>
       <p class="muted">${esc(s.focus)}</p>
@@ -1169,8 +1267,9 @@ function renderGym() {
   const maxD = Math.max(1, ...last10.map(r => r.distance || 0));
   return `
   <h1>Salle travail</h1>
+  <p class="muted">Choisissez ce qui est libre : tapis, vélo, rameur ou musculation. Vous pouvez aussi enchaîner deux activités.</p>
   <section class="card">
-    <h2>Séance à la salle : tapis ou vélo</h2>
+    <h2>Séance à la salle</h2>
     <p class="muted">Choisissez la machine libre. Repère tapis : 30 min à 5 km/h, pente 12 %. Repère vélo : 30 min à un rythme où vous pouvez encore parler. C’est un effort aérobie prolongé : la glycémie peut baisser pendant et bien après.</p>
     <form id="gym-form" class="stack">
       <span class="label" id="g-mach-l">Que faites-vous ?</span>
@@ -1179,6 +1278,7 @@ function renderGym() {
         <button type="button" class="pick" data-mach="tapis" aria-pressed="true">${actIcon('tapis', 'lg')}Tapis</button>
         <button type="button" class="pick" data-mach="velo" aria-pressed="false">${actIcon('velo', 'lg')}Vélo</button>
         <button type="button" class="pick" data-mach="rameur" aria-pressed="false">${actIcon('rameur', 'lg')}Rameur</button>
+        <button type="button" class="pick" data-mach="muscu" aria-pressed="false">${actIcon('force', 'lg')}Musculation</button>
       </div>
       <div class="grid2">
         <div><label for="g-day">Date</label><input type="date" id="g-day" value="${dayKey()}" required></div>
@@ -1207,6 +1307,12 @@ function renderGym() {
       <div class="note warn"><p>Avant de partir : resucrage dans le sac de sport, Pod hors de la ceinture ou de la bandoulière du sac, alarmes du capteur actives. Après : vigilance hypo jusqu’à 24–48 h, en particulier la nuit suivante.</p></div>
       <button class="btn-primary btn-block" type="submit">Enregistrer la séance</button>
     </form>
+  </section>
+  <section class="card" id="muscu">
+    ${(s => `<div class="row" style="flex-wrap:nowrap">${actIcon('force')}<h2 style="margin:0">Musculation : station à câbles</h2></div>
+      <p class="muted">${esc(s.focus)} Environ ${Math.round(sessionSeconds(s) / 60)} min, guidée à la voix comme à la maison. Commencez toujours léger : la technique d’abord, la charge ensuite.</p>
+      ${s.items.map(it => exerciseBlock(it, s.id)).join('')}
+      <button class="btn-primary btn-block" data-start="M" style="margin-top:8px">Démarrer la musculation (checklist glycémie d’abord)</button>`)(sessById('M'))}
   </section>
   <section class="card">
     <h2>Historique salle</h2>
@@ -1496,6 +1602,7 @@ function bindGym(v) {
     $('#g-speed').required = $('#g-inc').required = !velo; $('#g-calc').hidden = velo;
   };
   v.querySelectorAll('[data-mach]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.mach === 'muscu') { openChecklist('M'); return; }
     if (b.dataset.mach === 'rameur') { $('#row-form').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('#r-dur').focus({ preventScroll: true }); return; }
     $('#g-mach').value = b.dataset.mach;
     v.querySelectorAll('[data-mach]').forEach(x => x.setAttribute('aria-pressed', x === b));
