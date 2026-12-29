@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1216">
+<meta name="robots" content="noindex">
+<title>Sangle · Maquette des améliorations</title>
+<style>
+:root{
+  --bg:#0f1216;--surface:#171b21;--surface2:#1f252d;--line:#2c343e;
+  --text:#e9edf2;--muted:#aab4c0;--accent:#5cc8b8;--accent-ink:#06211d;
+  --warn:#f5c451;--info:#5cb8ff;--danger:#ff7a6b;--gold:#f5c451;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#0a0d10;color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header.top{padding:20px 16px 8px;max-width:1200px;margin:0 auto}
+header.top h1{margin:0 0 4px;font-size:1.5rem}
+header.top p{margin:0;color:var(--muted)}
+nav.lots{position:sticky;top:0;z-index:5;background:rgba(10,13,16,.95);backdrop-filter:blur(6px);display:flex;gap:8px;overflow-x:auto;padding:10px 16px;border-bottom:1px solid var(--line)}
+nav.lots a{flex:none;color:var(--text);text-decoration:none;border:1px solid var(--line);background:var(--surface2);border-radius:99px;padding:6px 12px;font-size:.9rem;font-weight:600}
+main{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;padding:20px 12px 60px;max-width:1200px;margin:0 auto}
+section.lot{width:min(100%,380px);scroll-margin-top:60px}
+.lot-h{margin:0 4px 10px}
+.lot-h .n{display:inline-block;font-size:.75rem;font-weight:800;letter-spacing:.06em;color:var(--accent-ink);background:var(--accent);border-radius:6px;padding:2px 7px;margin-bottom:6px}
+.lot-h h2{margin:0;font-size:1.15rem}
+.lot-h p{margin:4px 0 0;color:var(--muted);font-size:.9rem}
+.lot-h .from{font-size:.8rem;color:var(--muted);margin-top:4px}
+.phone{background:var(--bg);border:1px solid #333c47;border-radius:34px;padding:14px 14px 18px;box-shadow:0 10px 40px rgba(0,0,0,.45);min-height:640px;position:relative;overflow:hidden}
+.status{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);padding:0 8px 10px;font-weight:600}
+.scr-title{font-size:1.35rem;font-weight:800;margin:4px 2px 12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:1rem}
+.muted{color:var(--muted)}
+.small{font-size:.82rem}
+.row{display:flex;gap:10px;align-items:center}
+.between{justify-content:space-between}
+.btn{display:block;width:100%;text-align:center;border-radius:14px;padding:13px;font-weight:700;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-size:1rem}
+.btn.ghost{background:transparent;color:var(--accent)}
+.chip{display:inline-block;border:1px solid var(--line);background:var(--surface2);border-radius:99px;padding:6px 12px;font-size:.88rem;margin:0 4px 6px 0}
+.chip.on{border-color:var(--accent);background:#1d3a36}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:.78rem;font-weight:700;border-radius:99px;padding:2px 8px}
+.pill.up{background:rgba(123,211,137,.15);color:#7bd389}
+.pill.same{background:var(--surface2);color:var(--muted)}
+.pill.gold{background:rgba(245,196,81,.16);color:var(--gold)}
+.pill.down{background:rgba(92,184,255,.14);color:var(--info)}
+/* icônes d'activité (mêmes que l'app) */
+.act{--c:#aab4c0;display:inline-grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;color:var(--c);background:rgba(255,255,255,.06);background:color-mix(in srgb,var(--c) 17%,transparent)}
+.act svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.act.sm{width:32px;height:32px;border-radius:10px}.act.sm svg{width:19px;height:19px}
+.act.lg{width:56px;height:56px;border-radius:16px}.act.lg svg{width:32px;height:32px}
+.act.tapis{--c:#7bd389}.act.velo{--c:#5cb8ff}.act.rameur{--c:#4fd1c5}.act.force,.act.cable{--c:#ff7a6b}.act.posture,.act.calme{--c:#b794f6}.act.gainage{--c:#f5c451}
+/* stepper charge */
+.stepper{display:flex;align-items:center;justify-content:space-between;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:6px}
+.stepper b{font-size:1.6rem}
+.stepper span.k{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:1.4rem;font-weight:700}
+.sets{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:8px}
+.sets td,.sets th{padding:7px 4px;border-top:1px solid var(--line);text-align:left}
+.sets th{color:var(--muted);font-weight:600;font-size:.78rem;border-top:0}
+.sets .ok{color:var(--accent);font-weight:800}
+/* bilan */
+.hero{text-align:center;padding:6px 0 4px}
+.hero .big{font-size:2.6rem;line-height:1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stat{background:var(--surface2);border-radius:14px;padding:10px 6px;text-align:center}
+.stat b{display:block;font-size:1.25rem}
+.stat span{font-size:.75rem;color:var(--muted)}
+.exl{list-style:none;margin:0;padding:0}
+.exl li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.exl li:first-child{border-top:0}
+.exl li div{flex:1;min-width:0}
+.exl li .t{font-weight:600;font-size:.92rem}
+/* semaine */
+.ringwrap{display:flex;gap:14px;align-items:center}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
+.days i{font-style:normal;display:grid;place-items:center;aspect-ratio:1;border-radius:50%;background:var(--surface2);font-size:.75rem;font-weight:700;color:var(--muted)}
+.days i.on{background:var(--accent);color:var(--accent-ink)}
+.days i.joker{background:rgba(183,148,246,.2);color:#b794f6}
+.days i.today{outline:2px solid var(--text);outline-offset:2px}
+.weeks{display:flex;gap:6px;margin-top:10px}
+.weeks i{flex:1;height:8px;border-radius:4px;background:var(--accent)}
+.weeks i.off{background:var(--surface2)}
+.note{border-left:3px solid var(--accent);background:var(--surface2);border-radius:0 12px 12px 0;padding:10px 12px;font-size:.9rem}
+.note.warn{border-color:var(--warn)}
+/* graphique */
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.78rem;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.hbars{list-style:none;margin:8px 0 0;padding:0}
+.hbars li{display:grid;grid-template-columns:96px 1fr 44px;align-items:center;gap:8px;padding:5px 0;font-size:.86rem}
+.hbars .tr{height:12px;border-radius:0 6px 6px 0;background:var(--surface2);overflow:hidden}
+.hbars .tr div{height:100%;background:var(--info);border-radius:0 4px 4px 0}
+.hbars b{text-align:right;font-size:.86rem}
+.tip{position:absolute;pointer-events:none;background:#000c;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:.78rem;display:none;white-space:nowrap}
+/* animation */
+.anim{background:var(--surface2);border-radius:16px;display:grid;place-items:center;padding:10px}
+.anim svg{width:100%;max-width:300px;height:auto}
+.fig{fill:none;stroke:var(--text);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.cab{stroke:#ff7a6b;stroke-width:2.5;fill:none}
+.machine{fill:none;stroke:#59636f;stroke-width:5;stroke-linecap:round}
+.badge-ex{font-size:.75rem;color:var(--muted);text-align:center;margin-top:-6px}
+footer{max-width:760px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:.85rem}
+.ex-tag{font-size:.7rem;color:var(--muted);border:1px dashed var(--line);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;font-weight:600}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Maquette : Sangle, version 2</h1>
+  <p>Un écran par idée, inspiré des meilleures apps. <strong>Les chiffres sont des exemples</strong>, pas tes vraies données. Rien n'est encore dans l'app.</p>
+</header>
+<nav class="lots" aria-label="Lots">
+  <a href="#l1a">1 · Pendant la séance</a><a href="#l1b">1 · Bilan</a><a href="#l2">2 · Semaine</a><a href="#l3">3 · Séance adaptée</a><a href="#l4">4 · Glycémie</a><a href="#l5">5 · Animations</a>
+</nav>
+
+<main>
+
+<!-- LOT 1A -->
+<section class="lot" id="l1a">
+  <div class="lot-h"><span class="n">LOT 1</span><h2>« La dernière fois » à chaque exercice</h2>
+    <p>Tu vois ta charge et tes répétitions de la séance précédente, et l'app te propose un tout petit pas de plus.</p>
+    <div class="from">Inspiré de Hevy et Strong</div></div>
+  <div class="phone">
+    <div class="status"><span>18:12</span><span>Séance M · 2 / 6</span></div>
+    <div class="row" style="align-items:flex-start">
+      <span class="act lg cable"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2.2"/><path d="M4 3h16M12 7.7V15M8 15h8M8 15v4M16 15v4"/></svg></span>
+      <div><div class="small" style="color:var(--accent);font-weight:800;letter-spacing:.04em">SÉRIE 2 / 2</div>
+        <div style="font-size:1.2rem;font-weight:800">Tirage vertical</div>
+        <div class="muted small">poulie haute · 10 répétitions</div></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="row between"><span class="muted small">La dernière fois (jeudi)</span><span class="pill same">effort 6/10</span></div>
+      <div style="font-size:1.1rem;font-weight:700;margin-top:2px">25 kg × 10 · 25 kg × 10</div>
+      <div class="note" style="margin-top:10px">💡 C'était confortable : essaie <strong>25 kg × 11</strong> aujourd'hui. Un seul pas à la fois.</div>
+    </div>
+    <div class="card">
+      <h3>Charge aujourd'hui</h3>
+      <div class="stepper"><span class="k">−</span><b>25 kg</b><span class="k">+</span></div>
+      <table class="sets">
+        <tr><th>Série</th><th>Charge</th><th>Répét.</th><th></th></tr>
+        <tr><td>1</td><td>25 kg</td><td>11</td><td class="ok">✓</td></tr>
+        <tr><td>2</td><td>25 kg</td><td>—</td><td class="muted">en cours</td></tr>
+      </table>
+    </div>
+    <div class="row" style="gap:8px">
+      <span class="btn ghost" style="flex:1">Variante simple</span>
+      <span class="btn" style="flex:1">Série faite ✓</span>
+    </div>
+    <p class="muted small" style="text-align:center;margin-top:10px">🔊 La voix compte toujours pour toi. Tu touches juste « Série faite ».</p>
+  </div>
+</section>
+
+<!-- LOT 1B -->
+<section class="lot" id="l1b">
+  <div class="lot-h"><span class="n">LOT 1</span><h2>Bilan qui donne envie de revenir</h2>
+    <p>Fin de séance : ce que tu as fait, tes records, ta glycémie, comparé à la dernière fois. Pas de reproche, que du positif.</p>
+    <div class="from">Inspiré de Hevy et Apple Forme</div></div>
+  <div class="phone">
+    <div class="status"><span>18:31</span><span>Bilan</span></div>
+    <div class="hero"><div class="big">🎉</div><div class="scr-title" style="margin:8px 0 2px">Séance terminée !</div>
+      <div class="muted small">Musculation · station à câbles</div></div>
+    <div class="stats">
+      <div class="stat"><b>19 min</b><span>durée</span></div>
+      <div class="stat"><b>6 / 6</b><span>exercices</span></div>
+      <div class="stat"><b>2 🏆</b><span>records</span></div>
+    </div>
+    <div class="card">
+      <h3>Tes exercices</h3>
+      <ul class="exl">
+        <li><span class="act sm cable"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2.2"/><path d="M4 3h16M12 7.7V15M8 15h8M8 15v4M16 15v4"/></svg></span><div><div class="t">Tirage vertical</div><div class="muted small">25 kg × 11, 11</div></div><span class="pill gold">🏆 record</span></li>
+        <li><span class="act sm cable"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2.2"/><path d="M4 3h16M12 7.7V15M8 15h8M8 15v4M16 15v4"/></svg></span><div><div class="t">Tirage assis</div><div class="muted small">30 kg × 12, 12</div></div><span class="pill gold">🏆 record</span></li>
+        <li><span class="act sm cable"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2.2"/><path d="M4 3h16M12 7.7V15M8 15h8M8 15v4M16 15v4"/></svg></span><div><div class="t">Pallof press</div><div class="muted small">4 × 30 s · 7,5 kg</div></div><span class="pill same">= pareil</span></li>
+        <li><span class="act sm cable"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2.2"/><path d="M4 3h16M12 7.7V15M8 15h8M8 15v4M16 15v4"/></svg></span><div><div class="t">Bras tendus</div><div class="muted small">15 kg × 12, 12</div></div><span class="pill up">↑ +1 rép.</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="row between"><h3 style="margin:0">Glycémie</h3><span class="pill down">−18 mg/dL</span></div>
+      <div style="font-size:1.15rem;font-weight:700;margin-top:6px">146 → 128 mg/dL</div>
+      <div class="muted small">La musculation fait moins baisser que le vélo : normal.</div>
+    </div>
+    <span class="btn">Effort ressenti, puis terminer</span>
+  </div>
+</section>
+
+<!-- LOT 2 -->
+<section class="lot" id="l2">
+  <div class="lot-h"><span class="n">LOT 2</span><h2>Objectif de la semaine, souple</h2>
+    <p>On compte des <strong>semaines réussies</strong>, pas des jours sans faute. 2 jokers par mois pour les semaines chargées ou les jours de repos.</p>
+    <div class="from">Inspiré de Duolingo (jokers) et Apple Forme (anneaux)</div></div>
+  <div class="phone">
+    <div class="status"><span>08:05</span><span>Accueil</span></div>
+    <div class="scr-title">Bonjour 👋</div>
+    <div class="card">
+      <div class="ringwrap">
+        <svg width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="3 séances sur 5 cette semaine">
+          <circle cx="48" cy="48" r="40" fill="none" stroke="#1f252d" stroke-width="11"/>
+          <circle cx="48" cy="48" r="40" fill="none" stroke="#5cc8b8" stroke-width="11" stroke-linecap="round" stroke-dasharray="150.8 251.3" transform="rotate(-90 48 48)"/>
+          <text x="48" y="46" text-anchor="middle" fill="#e9edf2" font-size="22" font-weight="800">3/5</text>
+          <text x="48" y="63" text-anchor="middle" fill="#aab4c0" font-size="10">cette semaine</text>
+        </svg>
+        <div><div style="font-weight:800;font-size:1.05rem">Encore 2 séances</div>
+          <div class="muted small">Une séance de 8 min compte aussi.</div></div>
+      </div>
+      <div class="days" aria-label="Jours de la semaine">
+        <i class="on">L</i><i class="on">M</i><i class="joker" title="Joker">🃏</i><i class="on">J</i><i class="today">V</i><i>S</i><i>D</i>
+      </div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>séance</span><span><i style="background:#b794f6"></i>joker (repos prévu)</span></div>
+    </div>
+    <div class="card">
+      <div class="row between"><h3 style="margin:0">🔥 4 semaines réussies d'affilée</h3></div>
+      <div class="weeks" aria-label="8 dernières semaines"><i class="off"></i><i class="off"></i><i></i><i class="off"></i><i></i><i></i><i></i><i></i></div>
+      <div class="muted small" style="margin-top:8px">Il te reste <strong>1 joker 🃏</strong> ce mois-ci.</div>
+    </div>
+    <div class="note">Mercredi, tu étais fatigué : tu as utilisé un joker. <strong>Bonne décision.</strong> Le repos fait partie du programme.</div>
+    <div style="height:12px"></div>
+    <span class="btn">Séance du jour (12 min)</span>
+  </div>
+</section>
+
+<!-- LOT 3 -->
+<section class="lot" id="l3">
+  <div class="lot-h"><span class="n">LOT 3</span><h2>La séance s'adapte à toi</h2>
+    <p>3 questions de 5 secondes, et l'app choisit la bonne version : douce, normale ou un peu plus dure.</p>
+    <div class="from">Inspiré de Fitbod et Nike Training Club</div></div>
+  <div class="phone">
+    <div class="status"><span>17:40</span><span>Avant la séance</span></div>
+    <div class="scr-title">Aujourd'hui, tu as…</div>
+    <div class="card">
+      <h3>⏱ Combien de temps ?</h3>
+      <span class="chip">10 min</span><span class="chip on">20 min</span><span class="chip">30 min</span>
+      <h3 style="margin-top:8px">🙂 Ta forme ?</h3>
+      <span class="chip">Épuisé</span><span class="chip on">Fatigué</span><span class="chip">Moyen</span><span class="chip">En forme</span>
+      <h3 style="margin-top:8px">🩸 Ta glycémie ?</h3>
+      <div class="row"><span style="font-size:1.3rem;font-weight:800">113</span><span class="muted">mg/dL</span><span class="chip on" style="margin:0">↘ baisse</span></div>
+    </div>
+    <div class="card" style="border-color:#3d5a55">
+      <div class="row"><span class="act posture"><svg viewBox="0 0 24 24"><circle cx="5" cy="7" r="2"/><path d="M7 9h8.5M7.5 9L6 15M15.5 9l1.5 6M15.5 9L21 6M7 9L2.5 11M2 18h20"/></svg></span>
+        <div><div style="font-weight:800">Version douce · 18 min</div><div class="muted small">B · Dos &amp; posture, variantes simples</div></div></div>
+      <ul class="small" style="margin:10px 0 0;padding-left:18px;color:var(--muted)">
+        <li>Tu es fatigué : moins de séries, plus de repos.</li>
+        <li>Pas de cardio intense aujourd'hui.</li>
+      </ul>
+    </div>
+    <div class="note warn">Glycémie en baisse : contrôle-la et applique <strong>ton plan de resucrage</strong> avant de commencer.</div>
+    <div style="height:12px"></div>
+    <span class="btn">Commencer</span>
+    <p class="muted small" style="text-align:center">Tu peux toujours choisir une autre séance.</p>
+  </div>
+</section>
+
+<!-- LOT 4 -->
+<section class="lot" id="l4">
+  <div class="lot-h"><span class="n">LOT 4</span><h2>Ta glycémie pendant chaque activité</h2>
+    <p>La courbe Dexcom avec la séance en surbrillance. Puis la comparaison : quelle activité te fait le plus baisser.</p>
+    <div class="from">Inspiré de Enhance-d (sport et diabète type 1)</div></div>
+  <div class="phone">
+    <div class="status"><span>20:15</span><span>Suivi</span></div>
+    <div class="scr-title">Vélo · mardi <span class="ex-tag">exemple</span></div>
+    <div class="card" style="position:relative">
+      <h3>Glycémie autour de la séance</h3>
+      <svg id="gchart" viewBox="0 0 320 180" width="100%" role="img" aria-label="Courbe de glycémie : 152 au départ, 113 à la fin du vélo, 104 deux heures après">
+        <!-- zone cible 70-180 -->
+        <rect x="34" y="20" width="280" height="133" fill="#5cc8b8" opacity=".06"/>
+        <!-- bande d'activité -->
+        <rect x="104" y="10" width="64" height="148" fill="#5cb8ff" opacity=".14" rx="4"/>
+        <text x="136" y="22" text-anchor="middle" fill="#5cb8ff" font-size="10" font-weight="700">vélo 48 min</text>
+        <!-- grille -->
+        <g stroke="#2c343e" stroke-width="1"><line x1="34" y1="153" x2="314" y2="153"/><line x1="34" y1="96" x2="314" y2="96" stroke-dasharray="3 4"/><line x1="34" y1="39" x2="314" y2="39" stroke-dasharray="3 4"/></g>
+        <g fill="#aab4c0" font-size="10"><text x="28" y="156" text-anchor="end">70</text><text x="28" y="99" text-anchor="end">125</text><text x="28" y="42" text-anchor="end">180</text>
+          <text x="40" y="172">17:00</text><text x="104" y="172">17:30</text><text x="168" y="172" text-anchor="middle">18:20</text><text x="300" y="172" text-anchor="end">20:30</text></g>
+        <path d="M40 72 L60 68 L80 70 L104 66 L118 72 L132 84 L146 98 L160 106 L168 109 L184 104 L200 100 L220 108 L240 113 L260 115 L280 111 L300 108" fill="none" stroke="#e9edf2" stroke-width="2" stroke-linejoin="round"/>
+        <g><circle cx="104" cy="66" r="5" fill="#0f1216" stroke="#e9edf2" stroke-width="2"/><text x="104" y="56" text-anchor="middle" fill="#e9edf2" font-size="11" font-weight="700">152</text></g>
+        <g><circle cx="168" cy="109" r="5" fill="#0f1216" stroke="#5cb8ff" stroke-width="2"/><text x="176" y="126" fill="#e9edf2" font-size="11" font-weight="700">113 ↘</text></g>
+        <g><circle cx="280" cy="111" r="5" fill="#0f1216" stroke="#e9edf2" stroke-width="2"/><text x="280" y="101" text-anchor="middle" fill="#e9edf2" font-size="11" font-weight="700">104</text></g>
+      </svg>
+      <div class="legend"><span><i style="background:#5cb8ff;opacity:.5"></i>pendant le vélo</span><span><i style="background:#5cc8b8;opacity:.3"></i>zone 70–180</span></div>
+      <div class="row between small" style="margin-top:8px"><span>Départ <b>152</b></span><span>Fin <b>113</b></span><span>+2 h <b>104</b></span><span class="pill down">−39</span></div>
+    </div>
+    <div class="card">
+      <h3>Quelle activité te fait le plus baisser ?</h3>
+      <div class="muted small">Baisse médiane pour 30 min, sur tes séances</div>
+      <ul class="hbars">
+        <li><span class="row" style="gap:6px"><span class="act sm velo" style="width:24px;height:24px;border-radius:7px"><svg viewBox="0 0 24 24" style="width:15px;height:15px"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5L9 9h6l3.5 7.5M9 9l3 7.5h-6.5"/></svg></span>Vélo</span><div class="tr"><div style="width:95%"></div></div><b>−24</b></li>
+        <li><span class="row" style="gap:6px"><span class="act sm tapis" style="width:24px;height:24px;border-radius:7px"><svg viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M3 19h14l3-3M17 16V7h3"/><circle cx="12" cy="3.5" r="1.8"/></svg></span>Tapis</span><div class="tr"><div style="width:76%"></div></div><b>−19</b></li>
+        <li><span class="row" style="gap:6px"><span class="act sm gainage" style="width:24px;height:24px;border-radius:7px"><svg viewBox="0 0 24 24" style="width:15px;height:15px"><circle cx="4.5" cy="9" r="2"/><path d="M6.5 10.5L20 14M2 19h20"/></svg></span>Maison</span><div class="tr"><div style="width:40%"></div></div><b>−10</b></li>
+        <li><span class="row" style="gap:6px"><span class="act sm force" style="width:24px;height:24px;border-radius:7px"><svg viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg></span>Muscu</span><div class="tr"><div style="width:24%"></div></div><b>−6</b></li>
+      </ul>
+      <div class="muted small" style="margin-top:6px">Chiffres d'exemple : l'app utilisera tes vraies mesures.</div>
+    </div>
+  </div>
+</section>
+
+<!-- LOT 5 -->
+<section class="lot" id="l5">
+  <div class="lot-h"><span class="n">LOT 5</span><h2>Le mouvement animé</h2>
+    <p>Une petite animation en boucle montre le geste. Elle fonctionne hors-ligne, sans vidéo.</p>
+    <div class="from">Inspiré de Nike Training Club et Hevy</div></div>
+  <div class="phone">
+    <div class="status"><span>18:20</span><span>Séance M · 4 / 6</span></div>
+    <div class="row" style="align-items:flex-start;margin-bottom:12px">
+      <span class="act lg cable"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2.2"/><path d="M4 3h16M12 7.7V15M8 15h8M8 15v4M16 15v4"/></svg></span>
+      <div><div class="small" style="color:var(--accent);font-weight:800;letter-spacing:.04em">SÉRIE 1 / 4</div>
+        <div style="font-size:1.2rem;font-weight:800">Pallof press</div>
+        <div class="muted small">30 secondes · côté gauche</div></div>
+    </div>
+    <div class="anim">
+      <svg viewBox="0 0 300 220" role="img" aria-label="Animation : debout de profil, les bras poussent la poignée devant la poitrine puis reviennent">
+        <!-- colonne de la poulie -->
+        <line class="machine" x1="30" y1="20" x2="30" y2="205"/>
+        <circle cx="38" cy="92" r="8" fill="#1f252d" stroke="#59636f" stroke-width="3"/>
+        <line x1="10" y1="207" x2="290" y2="207" stroke="#2c343e" stroke-width="3"/>
+        <!-- câble -->
+        <line class="cab" x1="44" y1="92" x2="150" y2="100">
+          <animate attributeName="x2" values="150;205;205;150;150" keyTimes="0;.3;.55;.85;1" dur="3s" repeatCount="indefinite"/>
+          <animate attributeName="y2" values="100;98;98;100;100" keyTimes="0;.3;.55;.85;1" dur="3s" repeatCount="indefinite"/>
+        </line>
+        <!-- corps -->
+        <circle cx="160" cy="42" r="14" fill="none" stroke="#e9edf2" stroke-width="5"/>
+        <path class="fig" d="M160 58 L160 130 M160 130 L144 205 M160 130 L176 205"/>
+        <!-- bras -->
+        <path class="fig" d="M160 72 L172 92 L150 100">
+          <animate attributeName="d" values="M160 72 L172 92 L150 100;M160 72 L184 88 L205 98;M160 72 L184 88 L205 98;M160 72 L172 92 L150 100;M160 72 L172 92 L150 100" keyTimes="0;.3;.55;.85;1" dur="3s" repeatCount="indefinite"/>
+        </path>
+        <!-- poignée -->
+        <rect x="144" y="94" width="12" height="12" rx="3" fill="#ff7a6b">
+          <animate attributeName="x" values="144;199;199;144;144" keyTimes="0;.3;.55;.85;1" dur="3s" repeatCount="indefinite"/>
+          <animate attributeName="y" values="94;92;92;94;94" keyTimes="0;.3;.55;.85;1" dur="3s" repeatCount="indefinite"/>
+        </rect>
+        <text x="236" y="70" fill="#aab4c0" font-size="12" text-anchor="middle">Pousse…</text>
+        <text x="236" y="86" fill="#aab4c0" font-size="12" text-anchor="middle">tiens 2 s</text>
+        <text x="236" y="102" fill="#aab4c0" font-size="12" text-anchor="middle">…ramène</text>
+      </svg>
+    </div>
+    <p class="badge-ex">Le buste ne tourne pas : le câble essaie, tu résistes.</p>
+    <div style="text-align:center;font-size:3.2rem;font-weight:800;letter-spacing:.02em;margin:6px 0">0:21</div>
+    <div class="card">
+      <h3>Consignes</h3>
+      <ul class="small" style="margin:0;padding-left:18px">
+        <li>De profil, à un grand pas de la poulie.</li>
+        <li>Fessiers serrés, genoux souples.</li>
+        <li>Pousse droit devant, sans tourner.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer>
+  <p><strong>Ce qu'on évite</strong> (d'après les avis des utilisateurs) : messages culpabilisants, séries qui s'effondrent après un jour raté, trop de choses à saisir à la main, notifications qui harcèlent.</p>
+  <p>Toujours valable : tes données restent sur ton téléphone, et l'app ne fait <strong>aucun ajustement de dose d'insuline</strong>. Tout réglage se valide avec ton équipe de diabétologie.</p>
+</footer>
+</body>
+</html>
