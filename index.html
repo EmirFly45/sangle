@@ -207,7 +207,7 @@ h1.hello{font-size:1.7rem;margin:.1em 0 .5em}
 .hero .go{display:flex;width:100%;margin-top:14px;background:#fff;color:#0d6e5f;border:0;font-weight:800;font-size:1.08rem;min-height:54px;border-radius:14px;justify-content:center;align-items:center;text-decoration:none}
 .hero.rest .go{color:#3d4b59}
 .hero .act{--c:#fff;background:rgba(255,255,255,.2)}
-.hero .sub{display:flex;width:100%;margin-top:6px;color:#fff;background:transparent;border:0;min-height:40px;text-decoration:underline;font-size:.95rem}
+.hero .sub{display:flex;width:100%;justify-content:center;align-items:center;margin-top:6px;color:#fff;background:transparent;border:0;min-height:40px;text-decoration:underline;font-size:.95rem}
 .wstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .wstrip .d{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.72rem;color:var(--muted);font-weight:700}
 .wstrip .act{width:36px;height:36px;border-radius:12px}.wstrip .act svg{width:19px;height:19px}
@@ -1549,10 +1549,10 @@ function renderSources() {
 
 /* ========================= PROGRAMME 8 SEMAINES ========================= */
 const PHASES = [
-  { name: 'Découverte', weeks: [1, 2], cardio: 20, goal: 'Apprendre les gestes, sans forcer.', plan: ['A', null, 'CARDIO', 'M', null, 'B', null] },
-  { name: 'Base', weeks: [3, 4], cardio: 25, goal: '5 séances par semaine : la routine s’installe.', plan: ['A', 'B', 'CARDIO', 'M', null, 'C', null] },
-  { name: 'Progrès', weeks: [5, 6], cardio: 30, goal: 'Facile et sans douleur ? +1 répétition, ou +2,5 kg à la poulie.', plan: ['A', 'B', 'CARDIO', 'M', null, 'C', 'PERSO'] },
-  { name: 'Solide', weeks: [7, 8], cardio: 35, goal: 'Tu consolides : technique propre, rythme régulier.', plan: ['A', 'B', 'CARDIO', 'M', null, 'C', 'PERSO'] }
+  { name: 'Découverte', weeks: [1, 2], goal: '3 séances à la maison : apprendre les gestes, sans forcer.', plan: ['A', null, 'B', null, 'C', null, 'PERSO'] },
+  { name: 'Base', weeks: [3, 4], goal: '4 séances à la maison : la routine s’installe.', plan: ['A', 'B', null, 'C', null, 'A', 'PERSO'] },
+  { name: 'Progrès', weeks: [5, 6], goal: '5 séances. Facile et sans douleur ? +1 répétition par série.', plan: ['A', 'B', 'C', null, 'A', 'B', 'PERSO'] },
+  { name: 'Solide', weeks: [7, 8], goal: '5 séances : tu consolides, technique propre et rythme régulier.', plan: ['A', 'B', 'C', null, 'A', 'C', 'PERSO'] }
 ];
 const DAY_SHORT = ['LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM', 'DIM'];
 const DAY_LONG = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
@@ -1611,14 +1611,14 @@ function renderHome() {
       <h2>${esc(t.title)}</h2>
       <div class="meta">${t.sub}${t.place ? ' · ' + t.place : ''}${t.n ? ' · ' + t.n + ' exercices' : ''}</div>
       ${dayAction(t)}
-      ${t.code === 'CARDIO' ? `<button class="sub" data-live="tapis" data-min="${t.min}">ou tapis · ${t.min} min</button>` : ''}
+      <a class="sub" href="#activites">À la salle aujourd’hui ? C’est un bonus ＋</a>
     </section>`;
   } else {
     const sug = nextSuggested();
     hero = `<section class="hero rest">
       <div class="row between" style="flex-wrap:nowrap"><span class="lab">AUJOURD’HUI · ${lab}</span>${actIcon(t.icon)}</div>
       <h2>${t.code === 'PERSO' ? 'Repos ou activité perso' : 'Repos 🌙'}</h2>
-      <div class="meta">Le repos fait partie du programme.</div>
+      <div class="meta">Le repos fait partie du programme. La salle reste un bonus.</div>
       <a class="go" href="#activites">＋ Noter une activité perso</a>
       <button class="sub" data-start="${sug.id}">Envie de bouger ? ${esc(shortName(sug))}</button>
     </section>`;
@@ -1653,7 +1653,7 @@ function renderProgram() {
       const pl = dayPlan(p.plan[i], p), k = dayKey(d), isT = k === today;
       return `<li class="${isT ? 'now' : ''}"><span class="n">${DAY_SHORT[i]}<br><small>${d.getDate()}</small></span>${actIcon(pl.icon, 'sm')}<span class="x ${pl.code ? '' : 'muted'}">${esc(pl.title)}</span>${active.has(k) ? '<span class="ok" aria-label="fait">✓</span>' : isT && pl.code && pl.code !== 'PERSO' ? dayAction(pl, 'mini') : pl.sub ? `<span class="tag">${pl.sub}</span>` : ''}</li>`;
     }).join('');
-    weeks += `<details class="wkc ${past ? 'past' : ''} ${cur ? 'cur' : ''}" ${cur ? 'open' : ''}><summary>Semaine ${wi} · ${p.name}<small>${past ? (n >= tgt ? '✓ ' : '') + n + ' / ' + tgt : cur ? n + ' / ' + tgt : 'cardio ' + p.cardio + ' min'}</small></summary><ul class="dl">${rows}</ul></details>`;
+    weeks += `<details class="wkc ${past ? 'past' : ''} ${cur ? 'cur' : ''}" ${cur ? 'open' : ''}><summary>Semaine ${wi} · ${p.name}<small>${past ? (n >= tgt ? '✓ ' : '') + n + ' / ' + tgt : cur ? n + ' / ' + tgt : tgt + ' séances'}</small></summary><ul class="dl">${rows}</ul></details>`;
   }
   return `<h1>Programme</h1>
   <section class="card">
@@ -1661,11 +1661,12 @@ function renderProgram() {
     <div class="pbar"><i style="width:${Math.round(frac * 100)}%"></i></div>
     <div class="row between muted" style="margin-top:6px;font-size:.9rem"><span>Semaine ${wk} / 8 · ${ph.name}</span><span>${nDone} jour${nDone > 1 ? 's' : ''} actif${nDone > 1 ? 's' : ''}</span></div>
     <p style="margin:.6em 0 0">${esc(ph.goal)}</p>
+    <p class="muted" style="margin:.4em 0 0;font-size:.9rem">🏋️ La salle (vélo, tapis, muscu) est un <strong>bonus</strong> : note-la dans <a href="#activites">Mes activités</a>, elle compte comme un jour actif.</p>
   </section>
   ${w > 8 ? '<div class="note ok"><p><strong>Programme terminé 🎉</strong> Tu peux le recommencer : tes charges et ton historique sont gardés.</p></div>' : ''}
   ${weeks}
   <details class="card" style="margin-top:14px"><summary>Comment ça marche ?</summary>
-    <ul class="cues"><li>Un jour raté n’est pas grave : fais la séance le lendemain, ou passe à la suivante.</li><li>Un jour compte comme fait dès que tu notes une activité (séance, salle ou activité perso).</li><li>Douleur ? Variante plus simple, sans culpabilité.</li></ul>
+    <ul class="cues"><li>Un jour raté n’est pas grave : fais la séance le lendemain, ou passe à la suivante.</li><li>Tout se fait à la maison avec le rameur, la barre et la roue.</li><li>Un jour compte comme fait dès que tu notes une activité : séance maison, salle ou activité perso.</li><li>Douleur ? Variante plus simple, sans culpabilité.</li></ul>
   </details>
   <button class="btn-ghost btn-block" id="prog-restart">Recommencer à la semaine 1</button>`;
 }
