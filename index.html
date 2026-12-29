@@ -62,7 +62,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .chip[aria-pressed="true"]{background:#1d3a36;border-color:var(--accent);color:var(--text)}
 
 /* formulaires */
-label{display:block;font-weight:600;margin:10px 0 4px}
+label,.label{display:block;font-weight:600;margin:10px 0 4px}
 label small{font-weight:400}
 input[type=number],input[type=text],input[type=date],input[type=time],select,textarea{width:100%;font:inherit;color:var(--text);background:#0c0f13;border:1px solid var(--line);border-radius:10px;padding:12px;min-height:var(--tap)}
 textarea{min-height:110px;resize:vertical}
@@ -113,6 +113,18 @@ ul.stop li{color:#ffc2c2}
 .hist li{border-top:1px solid var(--line);padding:10px 0;display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
 .hist li:first-child{border-top:0}
 .hist .del{min-height:40px;padding:4px 10px;font-size:.85rem}
+.hist li>div{flex:1;min-width:0}
+/* icônes d'activité (pastilles colorées par famille, comme les apps de sport) */
+.act{--c:#aab4c0;display:inline-grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;color:var(--c);background:rgba(255,255,255,.06);background:color-mix(in srgb,var(--c) 17%,transparent)}
+.act svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.act.sm{width:34px;height:34px;border-radius:10px}.act.sm svg{width:20px;height:20px}
+.act.xs{width:26px;height:26px;border-radius:8px;vertical-align:middle;margin-right:8px}.act.xs svg{width:16px;height:16px}
+.act.lg{width:56px;height:56px;border-radius:16px}.act.lg svg{width:32px;height:32px}
+.act.tapis,.act.marche{--c:#7bd389}.act.velo{--c:#5cb8ff}.act.rameur{--c:#4fd1c5}.act.course{--c:#ff9f5c}
+.act.gainage,.act.roue,.act.deadbug{--c:#f5c451}.act.posture,.act.pont,.act.calme{--c:#b794f6}.act.force,.act.barre{--c:#ff7a6b}
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 6px}
+.pick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;min-height:96px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);color:var(--text);font-weight:600;font-size:.92rem}
+.pick[aria-pressed="true"]{border-color:var(--accent);background:#1d3a36}
 table{width:100%;border-collapse:collapse;font-size:.92rem}
 th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
 th{color:var(--muted);font-weight:600}
@@ -618,6 +630,32 @@ function exerciseEffects(rows) {
 /* ---------- Capteur (Dexcom via Apple Santé) et entraînements (Apple Watch) ----------
    Import local (Raccourcis iOS ou export CSV Dexcom Clarity). Sert uniquement à retrouver
    la glycémie avant, pendant et après chaque activité. Aucune donnée ne quitte le téléphone. */
+const ICONS = {
+  tapis: '<circle cx="12" cy="3.5" r="1.8"/><path d="M10.5 15l1.5-4.5 2.5 2V16M12 10.5L11 7l-3 2.5M11 7l3.5 2 2.5-.5M3 19h14l3-3M17 16V7h3"/>',
+  marche: '<circle cx="13" cy="4" r="2"/><path d="M10 21l2.5-6.5L15 17v4M12.5 14.5L12 9l-3 2-1 4M12 9l3 3 3 1"/>',
+  course: '<circle cx="15.5" cy="4" r="2"/><path d="M5 20l4-4 3 1 2-4M14 13l-1.5-4.5-4.5 1-2 3.5M12.5 8.5L15 12h4"/>',
+  velo: '<circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5L9 9h6l3.5 7.5M9 9l3 7.5h-6.5M8 6h3M14 9l-1-3h2.5"/>',
+  rameur: '<circle cx="8" cy="5" r="2"/><path d="M2 20h20M5 17h6M8 7l1.5 6.5H15l-2 3.5M9 9l5 1.5h5M17 7v6"/>',
+  force: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
+  gainage: '<circle cx="4.5" cy="9" r="2"/><path d="M6.5 10.5L20 14M7 11v5M3 16h5M20 14v2.5M2 19h20"/>',
+  posture: '<circle cx="5" cy="7" r="2"/><path d="M7 9h8.5M7.5 9L6 15M15.5 9l1.5 6M15.5 9L21 6M7 9L2.5 11M2 18h20"/>',
+  roue: '<circle cx="12" cy="15" r="4.5"/><circle cx="12" cy="15" r="1.3"/><path d="M3 15h4.5M16.5 15H21"/>',
+  barre: '<circle cx="12" cy="10.5" r="2"/><path d="M3 4h18M8.5 4l2 5M15.5 4l-2 5M12 12.5v4.5M12 17l-2 4M12 17l2 4"/>',
+  deadbug: '<circle cx="4.5" cy="15" r="2"/><path d="M6.5 16h9M9 16l-1-6.5M15.5 16l2.5-5.5M15.5 16l4.5-2M2 19h20"/>',
+  pont: '<circle cx="4" cy="16" r="2"/><path d="M6 16.5L12 11l4 1.5 2 6M12 11l1 7.5M2 19h20"/>',
+  calme: '<circle cx="12" cy="4.5" r="2"/><path d="M12 6.5v6.5M8 10.5l4-1.5 4 1.5M12 13l-5.5 4.5H19M3 20h18"/>',
+  autre: '<path d="M3 12h4l2-5 4 10 2-5h6"/>'
+};
+const actIcon = (k, size = '') => { k = ICONS[k] ? k : 'autre'; return `<span class="act ${k} ${size}" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS[k]}</svg></span>`; };
+const SESS_ICON = { A: 'gainage', B: 'posture', C: 'force' };
+const EX_ICON = { rameur_echauffement: 'rameur', rameur_intervalles: 'rameur', roue_genoux: 'roue', suspension_active: 'barre', tirage_scapulaire: 'barre', demi_traction: 'barre', dead_bug: 'deadbug', bird_dog: 'posture', pont_fessier: 'pont', retour_calme: 'calme' };
+const exIcon = id => EX_ICON[id] || 'autre';
+function kindIcon(k) {
+  k = String(k || '');
+  if (k[0] === 'S' && SESS_ICON[k.slice(1)]) return SESS_ICON[k.slice(1)];
+  if (k.startsWith('W-')) return k.slice(2);
+  return { TAPIS: 'tapis', VELO: 'velo', RAMEUR: 'rameur' }[k] || 'autre';
+}
 const WTYPES = { marche: 'Marche', velo: 'Vélo', course: 'Course', rameur: 'Rameur', autre: 'Autre activité' };
 const FR_MONTHS = { janv: 1, jan: 1, fevr: 2, fev: 2, feb: 2, mars: 3, mar: 3, avr: 4, apr: 4, mai: 5, may: 5, juin: 6, jun: 6, juil: 7, jul: 7, aout: 8, aug: 8, sept: 9, sep: 9, oct: 10, nov: 11, dec: 12 };
 function parseWhen(v) {
@@ -801,7 +839,7 @@ function showCgmPreview(res) {
       ${g.length ? `<li><strong>${fmtNum(g.length)}</strong> mesures de glycémie, du ${fmtDateTime(new Date(g[0][0]).toISOString())} au ${fmtDateTime(new Date(g[g.length - 1][0]).toISOString())} (de ${fmtG(gmin)} à ${fmtG(gmax)}).</li>` : '<li>Aucune mesure de glycémie.</li>'}
       ${res.w.length ? `<li><strong>${res.w.length}</strong> entraînement(s) : ${Object.entries(cnt).map(([k, n]) => n + ' × ' + WTYPES[k].toLowerCase()).join(', ')}.</li>` : '<li>Aucun entraînement.</li>'}
     </ul>
-    ${res.w.length ? `<ul class="hist">${res.w.slice(-5).reverse().map(w => `<li><div><strong>${WTYPES[w.type]}</strong>${w.label && wType(w.label) === 'autre' ? ' (' + esc(w.label) + ')' : ''} · ${fmtDateTime(new Date(w.start).toISOString())} · ${fmtNum((w.end - w.start) / 60000)} min${w.distKm ? ' · ' + fmtNum(w.distKm, 1) + ' km' : ''}</div></li>`).join('')}</ul>` : ''}
+    ${res.w.length ? `<ul class="hist">${res.w.slice(-5).reverse().map(w => `<li>${actIcon(w.type, 'sm')}<div><strong>${WTYPES[w.type]}</strong>${w.label && wType(w.label) === 'autre' ? ' (' + esc(w.label) + ')' : ''} · ${fmtDateTime(new Date(w.start).toISOString())} · ${fmtNum((w.end - w.start) / 60000)} min${w.distKm ? ' · ' + fmtNum(w.distKm, 1) + ' km' : ''}</div></li>`).join('')}</ul>` : ''}
     <p class="muted">Vérifiez. Rien n’est enregistré tant que vous ne confirmez pas. Les doublons sont ignorés.</p>
     <div class="row"><button class="btn-primary" id="c-save">Enregistrer</button><button id="c-cancel">Annuler</button></div>`;
   $('#c-save').addEventListener('click', () => {
@@ -950,7 +988,7 @@ function renderGlucoseEffect() {
     ${missing.length ? `<div class="note warn"><p><strong>Glycémie après manquante</strong> — ajoutez-la pour que la séance compte :</p>${missing.map(s => `<div class="row" style="margin-top:6px"><span style="flex:1">Séance ${esc(s.sessionId)} · ${fmtDateTime(s.date)}</span><input type="number" inputmode="decimal" step="${gStep()}" data-gafter-in="${s.id}" placeholder="${unitLabel()}" style="max-width:110px"><button data-gafter="${s.id}">OK</button></div>`).join('')}</div>` : ''}
     ${groups.length ? `
       <h3>Par activité <small class="muted">(médiane, pour 10 min d’effort)</small></h3>
-      <ul class="geff">${groups.map(g => `<li><div class="row between"><strong>${esc(g.label)}</strong><span class="${g.per10 < 0 ? 'gdown' : 'gup'}">${fmtDelta(g.per10)}</span></div>${bar(g.per10)}<span class="muted">${g.n} mesure${g.n > 1 ? 's' : ''} · variation totale médiane ${fmtDelta(g.med)}${g.n > 1 ? ` (de ${fmtDelta(g.min)} à ${fmtDelta(g.max)})` : ''}</span></li>`).join('')}</ul>
+      <ul class="geff">${groups.map(g => `<li><div class="row between"><strong>${actIcon(kindIcon(g.kind), 'xs')}${esc(g.label)}</strong><span class="${g.per10 < 0 ? 'gdown' : 'gup'}">${fmtDelta(g.per10)}</span></div>${bar(g.per10)}<span class="muted">${g.n} mesure${g.n > 1 ? 's' : ''} · variation totale médiane ${fmtDelta(g.med)}${g.n > 1 ? ` (de ${fmtDelta(g.min)} à ${fmtDelta(g.max)})` : ''}</span></li>`).join('')}</ul>
       ${groups.length > 1 && groups[0].per10 < 0 ? `<p>Jusqu’ici, c’est <strong>${esc(groups[0].label)}</strong> qui fait le plus baisser votre glycémie.${groups[0].n < 3 ? ' <span class="muted">(Encore peu de mesures : à confirmer.)</span>' : ''}</p>` : ''}
     ` : `<p>Pas encore de mesure complète. Elle se crée toute seule : glycémie dans la checklist avant la séance, puis glycémie dans le bilan juste après. Pour le tapis et le rameur, remplissez « glycémie avant / après » dans l’onglet <a href="#salle">Salle travail</a>.</p>`}
     ${lateG.length ? `<h3 style="margin-top:14px">Dans les 2 h après l’effort <small class="muted">(capteur)</small></h3>
@@ -960,7 +998,7 @@ function renderGlucoseEffect() {
     ${ex.ready ? `<p class="muted">Estimation statistique à partir de ${ex.n} séances guidées (les exercices sont mélangés dans chaque séance, donc c’est approximatif). Valeur = variation pour 10 min de travail de l’exercice.</p>
       <ul class="geff">${ex.eff.map(e => `<li><div class="row between"><span>${esc(e.name)}</span><span class="${e.per10 < 0 ? 'gdown' : 'gup'}">${fmtDelta(e.per10)}</span></div><span class="muted">présent dans ${e.n} séances</span></li>`).join('')}</ul>`
       : `<p class="muted">Disponible après 8 séances guidées complètes (glycémie avant et après, sans resucrage ni repas/bolus dans les 2 h). Vous en êtes à ${ex.n} / 8.</p>`}
-    ${rows.length ? `<details style="margin-top:12px"><summary>Toutes les mesures (${rows.length})</summary><ul class="hist">${rows.slice(0, 30).map(r => `<li><div><span class="muted">${fmtDateTime(r.date)}</span><br><strong>${esc(r.label)}</strong> · ${fmtNum(r.min)} min<br>${fmtG(r.before)} → ${fmtG(r.after)} · <span class="${r.delta < 0 ? 'gdown' : 'gup'}">${fmtDelta(r.delta)}</span>${r.sugar ? ' · <span class="muted">resucrage : exclue</span>' : ''}${r.meal ? ' · <span class="muted">repas/bolus récent : exclue</span>' : ''}${r.src === 'capteur' ? ' · <span class="muted">lu sur le capteur</span>' : ''}${cgmDetail(r)}</div></li>`).join('')}</ul></details>` : ''}
+    ${rows.length ? `<details style="margin-top:12px"><summary>Toutes les mesures (${rows.length})</summary><ul class="hist">${rows.slice(0, 30).map(r => `<li>${actIcon(kindIcon(r.kind), 'sm')}<div><span class="muted">${fmtDateTime(r.date)}</span><br><strong>${esc(r.label)}</strong> · ${fmtNum(r.min)} min<br>${fmtG(r.before)} → ${fmtG(r.after)} · <span class="${r.delta < 0 ? 'gdown' : 'gup'}">${fmtDelta(r.delta)}</span>${r.sugar ? ' · <span class="muted">resucrage : exclue</span>' : ''}${r.meal ? ' · <span class="muted">repas/bolus récent : exclue</span>' : ''}${r.src === 'capteur' ? ' · <span class="muted">lu sur le capteur</span>' : ''}${cgmDetail(r)}</div></li>`).join('')}</ul></details>` : ''}
     <details style="margin-top:8px"><summary>Pour des mesures comparables</summary>
       <ul class="cues">
         <li>Mesurez dans les mêmes conditions : même moment de la journée, idéalement à distance d’un repas ou d’un bolus (plus de 2 h).</li>
@@ -1046,7 +1084,7 @@ function renderHome() {
   ${vigil}
   <section class="card">
     <p class="muted" style="margin:0">Séance suggérée</p>
-    <h2 style="margin:.2em 0">${esc(sug.name)}</h2>
+    <div class="row" style="flex-wrap:nowrap;margin:.3em 0">${actIcon(SESS_ICON[sug.id], 'lg')}<h2 style="margin:0">${esc(sug.name)}</h2></div>
     <p>${esc(sug.focus)} <span class="muted">· environ ${Math.round(sessionSeconds(sug) / 60)} min</span></p>
     <button class="btn-primary btn-block" data-start="${sug.id}">Commencer (checklist glycémie d’abord)</button>
     <p class="muted" style="margin:.6em 0 0;font-size:.9rem">Vous pouvez choisir une autre séance dans l’onglet Séances. Rotation proposée : A → B → C, 5 jours par semaine, à votre rythme.</p>
@@ -1077,7 +1115,8 @@ function exerciseBlock(item, sessId) {
   const hasEasy = !!EX[item.ex].easier;
   return `<div class="ex">
     <div class="ex-head">
-      <div>
+      ${actIcon(exIcon(item.ex))}
+      <div style="flex:1">
         <div class="ex-name">${esc(r.name)}</div>
         <div class="ex-meta">${esc(prescription(r))}</div>
         <div style="margin-top:4px"><span class="tag">${esc(EX[item.ex].equip)}</span>${r.isEasy ? '<span class="tag easy">variante plus simple</span>' : ''}</div>
@@ -1100,7 +1139,7 @@ function renderSessions() {
   <p class="muted">8 à 12 minutes, 5 jours par semaine. Le bouton « Variante plus simple » est mémorisé pour chaque exercice : utilisez-le dès qu’une douleur lombaire ou à l’épaule apparaît.</p>
   ${SESS.map(s => `
     <section class="card">
-      <div class="row between"><h2 style="margin:0">${esc(s.name)}</h2><span class="muted">≈ ${Math.round(sessionSeconds(s) / 60)} min</span></div>
+      <div class="row between"><div class="row" style="flex-wrap:nowrap">${actIcon(SESS_ICON[s.id])}<h2 style="margin:0">${esc(s.name)}</h2></div><span class="muted">≈ ${Math.round(sessionSeconds(s) / 60)} min</span></div>
       <p class="muted">${esc(s.focus)}</p>
       ${s.items.map(it => exerciseBlock(it, s.id)).join('')}
       <button class="btn-primary btn-block" data-start="${s.id}" style="margin-top:8px">Démarrer la séance ${s.id}</button>
@@ -1134,8 +1173,13 @@ function renderGym() {
     <h2>Séance à la salle : tapis ou vélo</h2>
     <p class="muted">Choisissez la machine libre. Repère tapis : 30 min à 5 km/h, pente 12 %. Repère vélo : 30 min à un rythme où vous pouvez encore parler. C’est un effort aérobie prolongé : la glycémie peut baisser pendant et bien après.</p>
     <form id="gym-form" class="stack">
-      <label for="g-mach">Machine</label>
-      <select id="g-mach"><option value="tapis">Tapis de marche</option><option value="velo">Vélo</option></select>
+      <span class="label" id="g-mach-l">Que faites-vous ?</span>
+      <input type="hidden" id="g-mach" value="tapis">
+      <div class="picks" role="group" aria-labelledby="g-mach-l">
+        <button type="button" class="pick" data-mach="tapis" aria-pressed="true">${actIcon('tapis', 'lg')}Tapis</button>
+        <button type="button" class="pick" data-mach="velo" aria-pressed="false">${actIcon('velo', 'lg')}Vélo</button>
+        <button type="button" class="pick" data-mach="rameur" aria-pressed="false">${actIcon('rameur', 'lg')}Rameur</button>
+      </div>
       <div class="grid2">
         <div><label for="g-day">Date</label><input type="date" id="g-day" value="${dayKey()}" required></div>
         <div><label for="g-dur">Durée <small>(min)</small></label><input type="number" id="g-dur" inputmode="decimal" min="1" max="180" value="30" required></div>
@@ -1166,7 +1210,7 @@ function renderGym() {
   </section>
   <section class="card">
     <h2>Historique salle</h2>
-    ${gym.length ? `<ul class="hist">${gym.map(g => `<li><div><strong>${fmtDate(g.day)}</strong> · ${g.machine === 'velo' ? 'Vélo · ' + g.duration + ' min' + (g.resistance ? ' · niveau ' + g.resistance : '') + (g.rpm ? ' · ' + g.rpm + ' tr/min' : '') + (g.watts ? ' · ' + g.watts + ' W' : '') : 'Tapis · ' + g.duration + ' min · ' + fmtNum(g.speed, 1) + ' km/h · ' + fmtNum(g.incline, 1) + ' %'}<br><span class="muted">${g.machine === 'velo' ? (g.km ? fmtNum(g.km, 1) + ' km · ' : '') : fmtNum(g.speed * g.duration / 60, 2) + ' km · ≈ ' + fmtNum(g.speed * g.duration / 60 * g.incline * 10) + ' m de dénivelé · '}${effortTxt(g)}${isFinite(g.gBefore) && g.gBefore ? ' · avant ' + fmtG(g.gBefore) : ''}${isFinite(g.gAfter) && g.gAfter ? ' · après ' + fmtG(g.gAfter) : ''}${validG(g.gBefore) && validG(g.gAfter) ? ' (' + fmtDelta(g.gAfter - g.gBefore) + ')' : ''}${g.hr ? ' · FC ' + g.hr : ''}</span>${g.note ? `<br><span class="muted">${esc(g.note)}</span>` : ''}</div><button class="del btn-ghost" data-del="gym:${g.id}" aria-label="Supprimer">Suppr.</button></li>`).join('')}</ul>` : '<p class="muted">Aucune séance enregistrée pour l’instant.</p>'}
+    ${gym.length ? `<ul class="hist">${gym.map(g => `<li>${actIcon(g.machine === 'velo' ? 'velo' : 'tapis', 'sm')}<div><strong>${fmtDate(g.day)}</strong> · ${g.machine === 'velo' ? 'Vélo · ' + g.duration + ' min' + (g.resistance ? ' · niveau ' + g.resistance : '') + (g.rpm ? ' · ' + g.rpm + ' tr/min' : '') + (g.watts ? ' · ' + g.watts + ' W' : '') : 'Tapis · ' + g.duration + ' min · ' + fmtNum(g.speed, 1) + ' km/h · ' + fmtNum(g.incline, 1) + ' %'}<br><span class="muted">${g.machine === 'velo' ? (g.km ? fmtNum(g.km, 1) + ' km · ' : '') : fmtNum(g.speed * g.duration / 60, 2) + ' km · ≈ ' + fmtNum(g.speed * g.duration / 60 * g.incline * 10) + ' m de dénivelé · '}${effortTxt(g)}${isFinite(g.gBefore) && g.gBefore ? ' · avant ' + fmtG(g.gBefore) : ''}${isFinite(g.gAfter) && g.gAfter ? ' · après ' + fmtG(g.gAfter) : ''}${validG(g.gBefore) && validG(g.gAfter) ? ' (' + fmtDelta(g.gAfter - g.gBefore) + ')' : ''}${g.hr ? ' · FC ' + g.hr : ''}</span>${g.note ? `<br><span class="muted">${esc(g.note)}</span>` : ''}</div><button class="del btn-ghost" data-del="gym:${g.id}" aria-label="Supprimer">Suppr.</button></li>`).join('')}</ul>` : '<p class="muted">Aucune séance enregistrée pour l’instant.</p>'}
   </section>
   <section class="card">
     <h2>Suivi rameur</h2>
@@ -1190,7 +1234,7 @@ function renderGym() {
       <button class="btn-primary btn-block" type="submit">Enregistrer le rameur</button>
     </form>
     ${last10.length ? `<h3 style="margin-top:16px">Distance des 10 dernières sorties</h3><div class="bars" role="img" aria-label="Distances des dernières sorties de rameur">${last10.map(r => `<div style="height:${Math.round((r.distance || 0) / maxD * 100)}%" title="${fmtDate(r.day)}"><span>${r.distance ? fmtNum(r.distance) : '–'}</span></div>`).join('')}</div>` : ''}
-    ${rower.length ? `<ul class="hist" style="margin-top:12px">${rower.slice(0, 8).map(r => `<li><div><strong>${fmtDate(r.day)}</strong> · ${fmtNum(r.duration, 1)} min${r.distance ? ' · ' + fmtNum(r.distance) + ' m' : ''}<br><span class="muted">${r.distance ? 'allure ' + mmss(r.duration * 60 / (r.distance / 500)) + ' /500 m · ' : ''}${r.spm ? r.spm + ' coups/min · ' : ''}${effortTxt(r)}${validG(r.gBefore) && validG(r.gAfter) ? ' · ' + fmtG(r.gBefore) + ' → ' + fmtG(r.gAfter) + ' (' + fmtDelta(r.gAfter - r.gBefore) + ')' : ''}</span></div><button class="del btn-ghost" data-del="rower:${r.id}" aria-label="Supprimer">Suppr.</button></li>`).join('')}</ul>` : ''}
+    ${rower.length ? `<ul class="hist" style="margin-top:12px">${rower.slice(0, 8).map(r => `<li>${actIcon('rameur', 'sm')}<div><strong>${fmtDate(r.day)}</strong> · ${fmtNum(r.duration, 1)} min${r.distance ? ' · ' + fmtNum(r.distance) + ' m' : ''}<br><span class="muted">${r.distance ? 'allure ' + mmss(r.duration * 60 / (r.distance / 500)) + ' /500 m · ' : ''}${r.spm ? r.spm + ' coups/min · ' : ''}${effortTxt(r)}${validG(r.gBefore) && validG(r.gAfter) ? ' · ' + fmtG(r.gBefore) + ' → ' + fmtG(r.gAfter) + ' (' + fmtDelta(r.gAfter - r.gBefore) + ')' : ''}</span></div><button class="del btn-ghost" data-del="rower:${r.id}" aria-label="Supprimer">Suppr.</button></li>`).join('')}</ul>` : ''}
   </section>`;
 }
 
@@ -1212,10 +1256,10 @@ function renderTracking() {
   const minutes = Math.round(S.sessions.reduce((a, s) => a + (s.durationSec || 0), 0) / 60 + S.gym.reduce((a, g) => a + (g.duration || 0), 0) + S.rower.reduce((a, r) => a + (r.duration || 0), 0));
 
   const hist = [
-    ...S.sessions.map(s => ({ t: s.date, html: `<strong>Séance ${esc(s.sessionId)}</strong> · ${fmtDur(s.durationSec || 0)}${s.completed ? '' : ' · arrêtée'}<br><span class="muted">${s.pre && s.pre.glucose ? 'avant ' + fmtG(s.pre.glucose) : ''}${s.post && s.post.glucose ? ' · après ' + fmtG(s.post.glucose) : ''}${s.pre && validG(s.pre.glucose) && s.post && validG(s.post.glucose) ? ' (' + fmtDelta(s.post.glucose - s.pre.glucose) + ')' : ''}${s.post && s.post.carbs ? ' · resucrage ' + s.post.carbs + ' g' : ''}${s.post && (s.post.effort || s.post.feel) ? ' · ' + effortTxt(s.post) : ''}${s.pre && s.pre.form ? ' · forme : ' + FORM_LABELS[s.pre.form].toLowerCase() : ''}${s.post && s.post.pain && s.post.pain.length ? ' · douleur : ' + esc(s.post.pain.join(', ')) : ''}${s.easierUsed && s.easierUsed.length ? ' · ' + s.easierUsed.length + ' variante(s) simple(s)' : ''}</span>${s.post && s.post.note ? `<br><span class="muted">${esc(s.post.note)}</span>` : ''}`, del: 'sessions:' + s.id })),
-    ...(S.workouts || []).map(w => ({ t: new Date(w.end).toISOString(), html: `<strong>${WTYPES[w.type]} (montre)</strong> · ${fmtNum((w.end - w.start) / 60000)} min${w.distKm ? ' · ' + fmtNum(w.distKm, 1) + ' km' : ''}${w.kcal ? ' · ' + w.kcal + ' kcal' : ''}`, del: 'workouts:' + w.id })),
-    ...S.gym.map(g => ({ t: g.date, html: g.machine === 'velo' ? `<strong>Vélo (salle)</strong> · ${g.duration} min${g.resistance ? ' · niveau ' + g.resistance : ''}` : `<strong>Tapis</strong> · ${g.duration} min · ${fmtNum(g.speed, 1)} km/h · ${fmtNum(g.incline, 1)} %`, del: 'gym:' + g.id })),
-    ...S.rower.map(r => ({ t: r.date, html: `<strong>Rameur</strong> · ${fmtNum(r.duration, 1)} min${r.distance ? ' · ' + fmtNum(r.distance) + ' m' : ''}`, del: 'rower:' + r.id }))
+    ...S.sessions.map(s => ({ t: s.date, ic: kindIcon('S' + s.sessionId), html: `<strong>Séance ${esc(s.sessionId)}</strong> · ${fmtDur(s.durationSec || 0)}${s.completed ? '' : ' · arrêtée'}<br><span class="muted">${s.pre && s.pre.glucose ? 'avant ' + fmtG(s.pre.glucose) : ''}${s.post && s.post.glucose ? ' · après ' + fmtG(s.post.glucose) : ''}${s.pre && validG(s.pre.glucose) && s.post && validG(s.post.glucose) ? ' (' + fmtDelta(s.post.glucose - s.pre.glucose) + ')' : ''}${s.post && s.post.carbs ? ' · resucrage ' + s.post.carbs + ' g' : ''}${s.post && (s.post.effort || s.post.feel) ? ' · ' + effortTxt(s.post) : ''}${s.pre && s.pre.form ? ' · forme : ' + FORM_LABELS[s.pre.form].toLowerCase() : ''}${s.post && s.post.pain && s.post.pain.length ? ' · douleur : ' + esc(s.post.pain.join(', ')) : ''}${s.easierUsed && s.easierUsed.length ? ' · ' + s.easierUsed.length + ' variante(s) simple(s)' : ''}</span>${s.post && s.post.note ? `<br><span class="muted">${esc(s.post.note)}</span>` : ''}`, del: 'sessions:' + s.id })),
+    ...(S.workouts || []).map(w => ({ t: new Date(w.end).toISOString(), ic: w.type, html: `<strong>${WTYPES[w.type]} (montre)</strong> · ${fmtNum((w.end - w.start) / 60000)} min${w.distKm ? ' · ' + fmtNum(w.distKm, 1) + ' km' : ''}${w.kcal ? ' · ' + w.kcal + ' kcal' : ''}`, del: 'workouts:' + w.id })),
+    ...S.gym.map(g => ({ t: g.date, ic: g.machine === 'velo' ? 'velo' : 'tapis', html: g.machine === 'velo' ? `<strong>Vélo (salle)</strong> · ${g.duration} min${g.resistance ? ' · niveau ' + g.resistance : ''}` : `<strong>Tapis</strong> · ${g.duration} min · ${fmtNum(g.speed, 1)} km/h · ${fmtNum(g.incline, 1)} %`, del: 'gym:' + g.id })),
+    ...S.rower.map(r => ({ t: r.date, ic: 'rameur', html: `<strong>Rameur</strong> · ${fmtNum(r.duration, 1)} min${r.distance ? ' · ' + fmtNum(r.distance) + ' m' : ''}`, del: 'rower:' + r.id }))
   ].sort((a, b) => b.t.localeCompare(a.t)).slice(0, 30);
 
   const health = [...S.health].sort((a, b) => b.day.localeCompare(a.day)).slice(0, 14);
@@ -1240,7 +1284,7 @@ function renderTracking() {
 
   <section class="card">
     <h2>Historique</h2>
-    ${hist.length ? `<ul class="hist">${hist.map(h => `<li><div><span class="muted">${fmtDateTime(h.t)}</span><br>${h.html}</div><button class="del btn-ghost" data-del="${h.del}" aria-label="Supprimer">Suppr.</button></li>`).join('')}</ul>` : '<p class="muted">Votre historique apparaîtra ici après votre première séance.</p>'}
+    ${hist.length ? `<ul class="hist">${hist.map(h => `<li>${actIcon(h.ic, 'sm')}<div><span class="muted">${fmtDateTime(h.t)}</span><br>${h.html}</div><button class="del btn-ghost" data-del="${h.del}" aria-label="Supprimer">Suppr.</button></li>`).join('')}</ul>` : '<p class="muted">Votre historique apparaîtra ici après votre première séance.</p>'}
   </section>
 
   <section class="card" id="cgm">
@@ -1451,7 +1495,12 @@ function bindGym(v) {
     v.querySelectorAll('.g-tapis').forEach(x => x.hidden = velo); v.querySelectorAll('.g-velo').forEach(x => x.hidden = !velo);
     $('#g-speed').required = $('#g-inc').required = !velo; $('#g-calc').hidden = velo;
   };
-  $('#g-mach').addEventListener('change', mach);
+  v.querySelectorAll('[data-mach]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.mach === 'rameur') { $('#row-form').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('#r-dur').focus({ preventScroll: true }); return; }
+    $('#g-mach').value = b.dataset.mach;
+    v.querySelectorAll('[data-mach]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    mach();
+  }));
   $('#gym-form').addEventListener('submit', e => {
     e.preventDefault();
     const day = $('#g-day').value || dayKey();
@@ -2113,7 +2162,7 @@ function renderPlayer() {
     <div class="player-top"><span>Séance ${esc(P.sessId)} · exercice ${P.i + 1} / ${total}</span><span>⏱ <span id="pl-elapsed">${mmss(elapsedSec())}</span></span></div>
     <div class="progress"><div style="width:${overall}%"></div></div>
     <div class="row between" style="align-items:flex-start">
-      <div>${phaseLabel}<h2 style="margin:.2em 0 0">${esc(r.name)}</h2><div class="muted">${esc(prescription(r))}</div></div>
+      <div class="row" style="flex-wrap:nowrap;align-items:flex-start">${actIcon(exIcon(r.id), 'lg')}<div>${phaseLabel}<h2 style="margin:.2em 0 0">${esc(r.name)}</h2><div class="muted">${esc(prescription(r))}</div></div></div>
       ${hasEasy ? `<button class="btn-easy" id="pl-easy" aria-pressed="${r.isEasy}">${r.isEasy ? '✓ Variante simple' : 'Variante plus simple'}</button>` : ''}
     </div>
     ${rem !== null ? `<div class="progress" style="margin-top:12px"><div id="pl-phasebar" style="width:${P.dur ? 100 - (rem / P.dur) * 100 : 0}%"></div></div>` : ''}
