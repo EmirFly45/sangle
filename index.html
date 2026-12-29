@@ -225,7 +225,7 @@ h1.hello{font-size:1.7rem;margin:.1em 0 .5em}
 .dl li{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:.95rem}
 .dl li:first-child{border-top:0}
 .dl .n{width:34px;font-weight:800;color:var(--muted);font-size:.76rem;line-height:1.1;text-align:center}
-.dl .x{flex:1}.dl .ok{color:var(--accent);font-weight:900;font-size:1.1rem}.dl li.now{font-weight:800}
+.dl .x{flex:1}.tag.todo{background:var(--accent-soft);color:var(--accent);border-color:transparent;font-weight:700}.dl .ok{color:var(--accent);font-weight:900;font-size:1.1rem}.dl li.now{font-weight:800}
 .mini{min-height:36px;padding:4px 12px;border-radius:10px;font-size:.9rem;background:var(--accent);color:#fff;border:0;font-weight:700}
 button.mini:disabled{background:var(--surface2);color:var(--muted)}
 .mini-p{min-height:38px;padding:4px 14px;border-radius:99px;background:var(--accent-soft);color:var(--accent);border:0;font-weight:800}
@@ -1623,14 +1623,31 @@ function renderHome() {
       <button class="sub" data-start="${sug.id}">Envie de bouger ? ${esc(shortName(sug))}</button>
     </section>`;
   }
+  // ma journée : prévu + déjà fait
+  const cleanLab = r => r.label.replace(/^Séance [A-Z] · /, '');
+  const todayActs = allActivities().filter(r => !r.watch && dayKey(new Date(r.date)) === today).sort((a, b) => a.date.localeCompare(b.date));
+  const isSess = t.code && t.code !== 'PERSO' && t.code !== 'CARDIO';
+  const sessToday = S.sessions.filter(x => dayKey(new Date(x.date)) === today && x.sessionId === t.code);
+  const planLine = isSess ? `<li>${actIcon(t.icon, 'sm')}<span class="x">${esc(t.title)} <small class="muted">· prévu</small></span>${sessToday.some(x => x.completed) ? '<span class="ok" aria-label="fait">✓</span>' : sessToday.length ? '<span class="tag">commencée</span>' : '<span class="tag todo">à faire</span>'}</li>` : '';
+  const doneLines = todayActs.filter(r => !(isSess && r.kind === 'S' + t.code)).map(r => `<li>${actIcon(kindIcon(r.kind), 'sm')}<span class="x">${esc(cleanLab(r))} <small class="muted">· ${fmtNum(r.min)} min</small></span><span class="ok" aria-label="fait">✓</span></li>`).join('');
+  const dayCard = `<section class="card"><h2 style="margin:0 0 4px">Ma journée</h2>${planLine || doneLines ? `<ul class="dl">${planLine}${doneLines}</ul>` : '<p class="muted" style="margin:.3em 0 0">Rien de prévu ni de noté aujourd’hui.</p>'}</section>`;
+  // reste de la semaine
+  const need = Math.max(0, target - nWeek);
+  const upcoming = plan.map((p, i) => ({ p, i })).filter(o => o.i > di && o.p.code && o.p.code !== 'PERSO' && !active.has(dayKey(days[o.i])));
+  const todayLeft = isSess && !done ? 1 : 0;
+  const nextList = upcoming.slice(0, Math.max(0, need - todayLeft)).map(o => `<li>${actIcon(o.p.icon, 'sm')}<span class="x">${esc(o.p.title)}</span><span class="tag">${DAY_LONG[o.i]}</span></li>`).join('');
+  const behind = need - todayLeft - upcoming.length;
+  const weekLeft = need === 0 ? '<p style="margin:.7em 0 0">🎉 <strong>Objectif de la semaine atteint !</strong> Le reste est du bonus.</p>'
+    : `<p style="margin:.8em 0 .2em">Reste <strong>${need} séance${need > 1 ? 's' : ''}</strong> cette semaine${todayLeft ? ', dont celle d’aujourd’hui' : ''} :</p>${nextList ? `<ul class="dl">${nextList}</ul>` : ''}${behind > 0 ? `<p class="muted" style="margin:.3em 0 0;font-size:.9rem">+ ${behind} à rattraper un jour de repos, si tu veux.</p>` : ''}`;
   const strip = days.map((d, i) => `<div class="d ${active.has(dayKey(d)) ? 'done' : ''} ${i === di ? 'now' : ''}" aria-label="${DAY_LONG[i]} : ${esc(plan[i].title)}${active.has(dayKey(d)) ? ', fait' : ''}">${actIcon(plan[i].icon)}${DAY_SHORT[i][0]}</div>`).join('');
   const frac = Math.min(1, (wk - 1 + Math.min(nWeek, target) / target) / 8);
   return `
   <h1 class="hello">Bonjour 👋</h1>
-  ${vigil}${hero}${pain}
+  ${vigil}${hero}${pain}${dayCard}
   <section class="card">
     <div class="row between"><h2 style="margin:0">Cette semaine</h2><span class="muted">${nWeek} / ${target}</span></div>
     <div class="wstrip" style="margin-top:12px">${strip}</div>
+    ${weekLeft}
   </section>
   <a class="card goalrow" href="#programme">${ringSVG(frac, wk + '/8')}<div style="flex:1"><div style="font-weight:800">${w > 8 ? 'Programme terminé 🎉' : 'Objectif : sangle solide'}</div><div class="muted">Semaine ${wk} sur 8 · ${ph.name}</div></div><span class="muted" style="font-size:1.5rem">›</span></a>
   <p class="legal-line">⚠️ Aucun ajustement automatique d’insuline : tout réglage se valide avec ton équipe de diabétologie.</p>`;
@@ -1808,7 +1825,7 @@ function openLivePre(key, min) {
       pre: { glucose: toMgdl($('#lp-g').value), trend: chipVal(o, 'lp-trend') }, meal: $('#lp-meal').checked, checks: [], nextAsk: pl.min * 60, asking: false };
     lockScreen(); renderLive(); LV.timer = setInterval(liveTick, 1000);
   };
-  setTimeout(() => $('#lp-g').focus(), 50);
+  setTimeout(() => { const k = $('#lp-g'); if (k) k.focus(); }, 50);
 }
 const liveElapsed = () => Math.floor((Date.now() - LV.startedAt - LV.pausedTotal - (LV.paused ? Date.now() - LV.pausedAt : 0)) / 1000);
 function renderLive() {
@@ -1878,7 +1895,7 @@ function openAsk(manual) {
     else toast(b.level === 'warn' ? 'Noté. Resucrage tout près.' : 'Noté 👍');
   };
   $('#as-later').onclick = () => { LV.nextAsk = liveElapsed() + 5 * 60; LV.asking = false; closeModal(); liveUpdate(); };
-  setTimeout(() => $('#as-g').focus(), 60);
+  setTimeout(() => { const k = $('#as-g'); if (k) k.focus(); }, 60);
 }
 function finishLive(reason) {
   if (!LV) return;
@@ -2030,7 +2047,7 @@ function openWeight() {
   };
   $('#w-x').onclick = closeModal;
   $$('[data-wdel]', $('#modal')).forEach(b => b.onclick = () => { S.weights = S.weights.filter(w => w.id !== b.dataset.wdel); save(); closeModal(); route(); });
-  setTimeout(() => $('#w-kg').select(), 60);
+  setTimeout(() => { const k = $('#w-kg'); if (k) k.select(); }, 60);
 }
 function bindEvolution(v) {
   $$('[data-evotab]', v).forEach(b => b.onclick = () => { evoTab = b.dataset.evotab; route(); });
