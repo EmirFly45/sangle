@@ -225,7 +225,7 @@ h1.hello{font-size:1.7rem;margin:.1em 0 .5em}
 .dl li{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:.95rem}
 .dl li:first-child{border-top:0}
 .dl .n{width:34px;font-weight:800;color:var(--muted);font-size:.76rem;line-height:1.1;text-align:center}
-.dl .x{flex:1}.tag.todo{background:var(--accent-soft);color:var(--accent);border-color:transparent;font-weight:700}.dl .ok{color:var(--accent);font-weight:900;font-size:1.1rem}.dl li.now{font-weight:800}
+button.d{background:transparent;border:0;padding:4px 0;min-height:0;border-radius:12px;font:inherit;font-size:.72rem;font-weight:700;color:var(--muted)}button.d.now{color:var(--text)}.dl li.tap{cursor:pointer}.dl .chev{color:var(--muted);font-size:1.2rem;margin-left:2px}.dl .x{flex:1}.tag.todo{background:var(--accent-soft);color:var(--accent);border-color:transparent;font-weight:700}.dl .ok{color:var(--accent);font-weight:900;font-size:1.1rem}.dl li.now{font-weight:800}
 .mini{min-height:36px;padding:4px 12px;border-radius:10px;font-size:.9rem;background:var(--accent);color:#fff;border:0;font-weight:700}
 button.mini:disabled{background:var(--surface2);color:var(--muted)}
 .mini-p{min-height:38px;padding:4px 14px;border-radius:99px;background:var(--accent-soft);color:var(--accent);border:0;font-weight:800}
@@ -1639,7 +1639,7 @@ function renderHome() {
   const behind = need - todayLeft - upcoming.length;
   const weekLeft = need === 0 ? '<p style="margin:.7em 0 0">🎉 <strong>Objectif de la semaine atteint !</strong> Le reste est du bonus.</p>'
     : `<p style="margin:.8em 0 .2em">Reste <strong>${need} séance${need > 1 ? 's' : ''}</strong> cette semaine${todayLeft ? ', dont celle d’aujourd’hui' : ''} :</p>${nextList ? `<ul class="dl">${nextList}</ul>` : ''}${behind > 0 ? `<p class="muted" style="margin:.3em 0 0;font-size:.9rem">+ ${behind} à rattraper un jour de repos, si tu veux.</p>` : ''}`;
-  const strip = days.map((d, i) => `<div class="d ${active.has(dayKey(d)) ? 'done' : ''} ${i === di ? 'now' : ''}" aria-label="${DAY_LONG[i]} : ${esc(plan[i].title)}${active.has(dayKey(d)) ? ', fait' : ''}">${actIcon(plan[i].icon)}${DAY_SHORT[i][0]}</div>`).join('');
+  const strip = days.map((d, i) => `<button type="button" class="d ${active.has(dayKey(d)) ? 'done' : ''} ${i === di ? 'now' : ''}" data-dk="${dayKey(d)}" data-code="${plan[i].code || ''}" aria-label="${DAY_LONG[i]} : ${esc(plan[i].title)}${active.has(dayKey(d)) ? ', fait' : ''}">${actIcon(plan[i].icon)}${DAY_SHORT[i][0]}</button>`).join('');
   const frac = Math.min(1, (wk - 1 + Math.min(nWeek, target) / target) / 8);
   return `
   <h1 class="hello">Bonjour 👋</h1>
@@ -1651,6 +1651,29 @@ function renderHome() {
   </section>
   <a class="card goalrow" href="#programme">${ringSVG(frac, wk + '/8')}<div style="flex:1"><div style="font-weight:800">${w > 8 ? 'Programme terminé 🎉' : 'Objectif : sangle solide'}</div><div class="muted">Semaine ${wk} sur 8 · ${ph.name}</div></div><span class="muted" style="font-size:1.5rem">›</span></a>
   <p class="legal-line">⚠️ Aucun ajustement automatique d’insuline : tout réglage se valide avec ton équipe de diabétologie.</p>`;
+}
+
+/* ---------- Détail d'un jour (programme + ce qui a été fait) ---------- */
+function openDay(dk, code) {
+  const d = parseDay(dk), wi = progWeek(d), ph = phaseOf(Math.max(1, Math.min(wi, 8)));
+  const p = dayPlan(code || null, ph), today = dayKey();
+  const acts = allActivities().filter(r => !r.watch && dayKey(new Date(r.date)) === dk).sort((a, b) => a.date.localeCompare(b.date));
+  const title = d.toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' });
+  let body = '';
+  if (p.code && p.code !== 'PERSO' && p.code !== 'CARDIO') {
+    const s = sessById(p.code), tot = Math.round(sessionSeconds(s) / 60);
+    body = `<div class="row" style="flex-wrap:nowrap;margin-top:8px">${actIcon(p.icon)}<div><strong>${esc(shortName(s))}</strong><div class="muted">${tot} min en tout · ${p.place}</div></div></div>
+      <ul class="dl" style="margin-top:10px">${s.items.map(it => { const r = resolveItem(it); return `<li>${actIcon(exIcon(it.ex), 'sm')}<span class="x">${esc(r.name)}<br><small class="muted">${esc(prescription(r))}${r.isEasy ? ' · variante simple' : ''}</small></span><span class="tag">${Math.max(1, Math.round(itemSeconds(r) / 60))} min</span></li>`; }).join('')}</ul>
+      <p class="muted" style="font-size:.88rem;margin:.4em 0 0">🔊 Guidée à la voix · ${esc(s.focus)}</p>
+      <button class="btn-primary btn-block" id="day-go" style="margin-top:12px">▶ ${dk === today ? 'Commencer' : 'Faire cette séance maintenant'}</button>`;
+  } else {
+    body = `<p style="margin-top:8px">${p.code === 'PERSO' ? '🌿 Repos ou activité perso (marche, vélo…), si tu en as envie.' : '🌙 Repos : le corps récupère et se renforce.'}</p><p class="muted">La salle reste un bonus, n’importe quel jour.</p>`;
+  }
+  const done = acts.length ? `<h3 style="margin:14px 0 4px">Fait ce jour-là</h3><ul class="dl">${acts.map(r => `<li>${actIcon(kindIcon(r.kind), 'sm')}<span class="x">${esc(r.label.replace(/^Séance [A-Z] · /, ''))} <small class="muted">· ${fmtNum(r.min)} min${isFinite(r.delta) ? ' · ' + fmtSigned(r.delta) + ' ' + unitLabel() : ''}</small></span><span class="ok">✓</span></li>`).join('')}</ul>` : '';
+  openModal(`<div class="row between" style="flex-wrap:nowrap"><h2 style="margin:0">${esc(title.charAt(0).toUpperCase() + title.slice(1))}</h2><button class="btn-ghost" id="day-x" aria-label="Fermer">✕</button></div>
+    <div class="muted" style="font-size:.88rem">Semaine ${Math.max(1, Math.min(wi, 8))} · ${ph.name}</div>${body}${done}`);
+  $('#day-x').onclick = closeModal;
+  const go = $('#day-go'); if (go) go.onclick = () => { closeModal(); openChecklist(p.code); };
 }
 
 /* ========================= PROGRAMME ========================= */
@@ -1668,7 +1691,7 @@ function renderProgram() {
     const past = wi < wk || w > 8, cur = wi === wk && w <= 8;
     const rows = ds.map((d, i) => {
       const pl = dayPlan(p.plan[i], p), k = dayKey(d), isT = k === today;
-      return `<li class="${isT ? 'now' : ''}"><span class="n">${DAY_SHORT[i]}<br><small>${d.getDate()}</small></span>${actIcon(pl.icon, 'sm')}<span class="x ${pl.code ? '' : 'muted'}">${esc(pl.title)}</span>${active.has(k) ? '<span class="ok" aria-label="fait">✓</span>' : isT && pl.code && pl.code !== 'PERSO' ? dayAction(pl, 'mini') : pl.sub ? `<span class="tag">${pl.sub}</span>` : ''}</li>`;
+      return `<li class="tap ${isT ? 'now' : ''}" data-dk="${k}" data-code="${pl.code || ''}" role="button" tabindex="0" aria-label="Voir le programme du ${DAY_LONG[i]} ${d.getDate()}"><span class="n">${DAY_SHORT[i]}<br><small>${d.getDate()}</small></span>${actIcon(pl.icon, 'sm')}<span class="x ${pl.code ? '' : 'muted'}">${esc(pl.title)}</span>${active.has(k) ? '<span class="ok" aria-label="fait">✓</span>' : isT && pl.code && pl.code !== 'PERSO' ? dayAction(pl, 'mini') : pl.sub ? `<span class="tag">${pl.sub}</span>` : ''}<span class="chev" aria-hidden="true">›</span></li>`;
     }).join('');
     weeks += `<details class="wkc ${past ? 'past' : ''} ${cur ? 'cur' : ''}" ${cur ? 'open' : ''}><summary>Semaine ${wi} · ${p.name}<small>${past ? (n >= tgt ? '✓ ' : '') + n + ' / ' + tgt : cur ? n + ' / ' + tgt : tgt + ' séances'}</small></summary><ul class="dl">${rows}</ul></details>`;
   }
@@ -2126,6 +2149,7 @@ function bindView(tab) {
     const y = window.scrollY; route(); window.scrollTo(0, y);
   }));
 
+  $$('[data-dk]', v).forEach(el => { const fn = e => { if (el.tagName === 'LI' && e.target.closest('button')) return; openDay(el.dataset.dk, el.dataset.code); }; el.addEventListener('click', fn); el.addEventListener('keydown', e => { if (e.key === 'Enter') fn(e); }); });
   $$('[data-live]', v).forEach(b => b.addEventListener('click', () => openLivePre(b.dataset.live, b.dataset.min)));
   if (tab === 'activites') bindActivities(v);
   if (tab === 'evolution') bindEvolution(v);
