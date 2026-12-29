@@ -1143,6 +1143,7 @@ function renderGym() {
         <div class="g-tapis"><label for="g-inc">Pente <small>(%)</small></label><input type="number" id="g-inc" inputmode="decimal" step="0.5" min="0" max="20" value="12" required></div>
         <div class="g-velo" hidden><label for="g-res">Résistance <small>(niveau, facultatif)</small></label><input type="number" id="g-res" inputmode="numeric" min="1" max="30" placeholder="ex. 5"></div>
         <div class="g-velo" hidden><label for="g-rpm">Cadence <small>(tr/min, facultatif)</small></label><input type="number" id="g-rpm" inputmode="numeric" min="20" max="150" placeholder="ex. 70"></div>
+        <div class="g-velo" hidden><label for="g-w">Puissance moyenne <small>(watts, facultatif)</small></label><input type="number" id="g-w" inputmode="numeric" min="0" max="600" placeholder="ex. 55"></div>
         <div class="g-velo" hidden><label for="g-km">Distance <small>(km, facultatif)</small></label><input type="number" id="g-km" inputmode="decimal" step="0.1" min="0" max="200"></div>
       </div>
       <p id="g-calc" class="note"></p>
@@ -1165,7 +1166,7 @@ function renderGym() {
   </section>
   <section class="card">
     <h2>Historique salle</h2>
-    ${gym.length ? `<ul class="hist">${gym.map(g => `<li><div><strong>${fmtDate(g.day)}</strong> · ${g.machine === 'velo' ? 'Vélo · ' + g.duration + ' min' + (g.resistance ? ' · niveau ' + g.resistance : '') + (g.rpm ? ' · ' + g.rpm + ' tr/min' : '') : 'Tapis · ' + g.duration + ' min · ' + fmtNum(g.speed, 1) + ' km/h · ' + fmtNum(g.incline, 1) + ' %'}<br><span class="muted">${g.machine === 'velo' ? (g.km ? fmtNum(g.km, 1) + ' km · ' : '') : fmtNum(g.speed * g.duration / 60, 2) + ' km · ≈ ' + fmtNum(g.speed * g.duration / 60 * g.incline * 10) + ' m de dénivelé · '}${effortTxt(g)}${isFinite(g.gBefore) && g.gBefore ? ' · avant ' + fmtG(g.gBefore) : ''}${isFinite(g.gAfter) && g.gAfter ? ' · après ' + fmtG(g.gAfter) : ''}${validG(g.gBefore) && validG(g.gAfter) ? ' (' + fmtDelta(g.gAfter - g.gBefore) + ')' : ''}${g.hr ? ' · FC ' + g.hr : ''}</span>${g.note ? `<br><span class="muted">${esc(g.note)}</span>` : ''}</div><button class="del btn-ghost" data-del="gym:${g.id}" aria-label="Supprimer">Suppr.</button></li>`).join('')}</ul>` : '<p class="muted">Aucune séance enregistrée pour l’instant.</p>'}
+    ${gym.length ? `<ul class="hist">${gym.map(g => `<li><div><strong>${fmtDate(g.day)}</strong> · ${g.machine === 'velo' ? 'Vélo · ' + g.duration + ' min' + (g.resistance ? ' · niveau ' + g.resistance : '') + (g.rpm ? ' · ' + g.rpm + ' tr/min' : '') + (g.watts ? ' · ' + g.watts + ' W' : '') : 'Tapis · ' + g.duration + ' min · ' + fmtNum(g.speed, 1) + ' km/h · ' + fmtNum(g.incline, 1) + ' %'}<br><span class="muted">${g.machine === 'velo' ? (g.km ? fmtNum(g.km, 1) + ' km · ' : '') : fmtNum(g.speed * g.duration / 60, 2) + ' km · ≈ ' + fmtNum(g.speed * g.duration / 60 * g.incline * 10) + ' m de dénivelé · '}${effortTxt(g)}${isFinite(g.gBefore) && g.gBefore ? ' · avant ' + fmtG(g.gBefore) : ''}${isFinite(g.gAfter) && g.gAfter ? ' · après ' + fmtG(g.gAfter) : ''}${validG(g.gBefore) && validG(g.gAfter) ? ' (' + fmtDelta(g.gAfter - g.gBefore) + ')' : ''}${g.hr ? ' · FC ' + g.hr : ''}</span>${g.note ? `<br><span class="muted">${esc(g.note)}</span>` : ''}</div><button class="del btn-ghost" data-del="gym:${g.id}" aria-label="Supprimer">Suppr.</button></li>`).join('')}</ul>` : '<p class="muted">Aucune séance enregistrée pour l’instant.</p>'}
   </section>
   <section class="card">
     <h2>Suivi rameur</h2>
@@ -1457,7 +1458,7 @@ function bindGym(v) {
     S.gym.push({
       id: uid(), day, date: new Date(parseDay(day).setHours(12)).toISOString(),
       duration: num($('#g-dur').value), machine: $('#g-mach').value,
-      ...($('#g-mach').value === 'velo' ? { resistance: num($('#g-res').value) || null, rpm: num($('#g-rpm').value) || null, km: num($('#g-km').value) || null } : { speed: num($('#g-speed').value), incline: num($('#g-inc').value) }),
+      ...($('#g-mach').value === 'velo' ? { resistance: num($('#g-res').value) || null, rpm: num($('#g-rpm').value) || null, watts: num($('#g-w').value) || null, km: num($('#g-km').value) || null } : { speed: num($('#g-speed').value), incline: num($('#g-inc').value) }),
       ...effortData(v, 'g'), gBefore: toMgdl($('#g-gb').value), gAfter: toMgdl($('#g-ga').value),
       meal: $('#g-meal').checked ? 'oui' : 'non', hr: num($('#g-hr').value) || null, carbs: num($('#g-carbs').value) || null, note: $('#g-note').value.trim()
     });
