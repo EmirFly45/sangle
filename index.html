@@ -740,7 +740,7 @@ function activityWindows() {
     const w = W.find(w => !used.has(w.id) && types.includes(w.type) && dayKey(new Date(w.start)) === x.day);
     if (w) { used.add(w.id); win.set(x.id, [w.start, w.end]); }
   });
-  match(S.gym, ['marche', 'course']); match(S.rower, ['rameur']);
+  match(S.gym.filter(g => g.machine !== 'velo'), ['marche', 'course']); match(S.gym.filter(g => g.machine === 'velo'), ['velo']); match(S.rower, ['rameur']);
   return { win, free: W.filter(w => !used.has(w.id)) };
 }
 // toutes les activités (app + montre), avec effort, forme et glycémie (saisie, sinon capteur)
@@ -761,7 +761,7 @@ function allActivities() {
       exSec: s.exSec || exerciseSeconds(s0.items, s.completed ? s0.items.length : (s.exercisesDone || 0), s.easierUsed || []) },
       s.pre && s.pre.glucose, s.post && s.post.glucose, s.post && (s.post.sugar || s.post.carbs), s.pre && s.pre.meal === 'oui', win.get(s.id));
   });
-  S.gym.forEach(g => add({ kind: 'TAPIS', label: 'Tapis incliné (salle)', date: g.date, min: g.duration || 1, effort: effortOf(g), form: g.form || null }, g.gBefore, g.gAfter, g.carbs, g.meal === 'oui', win.get(g.id)));
+  S.gym.forEach(g => add({ kind: g.machine === 'velo' ? 'VELO' : 'TAPIS', label: g.machine === 'velo' ? 'Vélo (salle)' : 'Tapis incliné (salle)', date: g.date, min: g.duration || 1, effort: effortOf(g), form: g.form || null }, g.gBefore, g.gAfter, g.carbs, g.meal === 'oui', win.get(g.id)));
   S.rower.forEach(r => add({ kind: 'RAMEUR', label: 'Rameur (sortie libre)', date: r.date, min: r.duration || 1, effort: effortOf(r), form: r.form || null }, r.gBefore, r.gAfter, r.carbs, r.meal === 'oui', win.get(r.id)));
   free.forEach(w => add({ kind: 'W-' + w.type, label: WTYPES[w.type] + ' (montre)', date: new Date(w.end).toISOString(), min: Math.max(1, (w.end - w.start) / 60000), effort: null, form: null, watch: true, distKm: w.distKm }, null, null, false, false, [w.start, w.end]));
   return out;
@@ -1131,14 +1131,19 @@ function renderGym() {
   return `
   <h1>Salle travail</h1>
   <section class="card">
-    <h2>Séance tapis de marche</h2>
-    <p class="muted">Repère habituel : 30 min à 5 km/h, pente 12 %. C’est un effort aérobie prolongé : la glycémie peut baisser pendant et bien après.</p>
+    <h2>Séance à la salle : tapis ou vélo</h2>
+    <p class="muted">Choisissez la machine libre. Repère tapis : 30 min à 5 km/h, pente 12 %. Repère vélo : 30 min à un rythme où vous pouvez encore parler. C’est un effort aérobie prolongé : la glycémie peut baisser pendant et bien après.</p>
     <form id="gym-form" class="stack">
+      <label for="g-mach">Machine</label>
+      <select id="g-mach"><option value="tapis">Tapis de marche</option><option value="velo">Vélo</option></select>
       <div class="grid2">
         <div><label for="g-day">Date</label><input type="date" id="g-day" value="${dayKey()}" required></div>
         <div><label for="g-dur">Durée <small>(min)</small></label><input type="number" id="g-dur" inputmode="decimal" min="1" max="180" value="30" required></div>
-        <div><label for="g-speed">Vitesse <small>(km/h)</small></label><input type="number" id="g-speed" inputmode="decimal" step="0.1" min="0.5" max="15" value="5" required></div>
-        <div><label for="g-inc">Pente <small>(%)</small></label><input type="number" id="g-inc" inputmode="decimal" step="0.5" min="0" max="20" value="12" required></div>
+        <div class="g-tapis"><label for="g-speed">Vitesse <small>(km/h)</small></label><input type="number" id="g-speed" inputmode="decimal" step="0.1" min="0.5" max="15" value="5" required></div>
+        <div class="g-tapis"><label for="g-inc">Pente <small>(%)</small></label><input type="number" id="g-inc" inputmode="decimal" step="0.5" min="0" max="20" value="12" required></div>
+        <div class="g-velo" hidden><label for="g-res">Résistance <small>(niveau, facultatif)</small></label><input type="number" id="g-res" inputmode="numeric" min="1" max="30" placeholder="ex. 5"></div>
+        <div class="g-velo" hidden><label for="g-rpm">Cadence <small>(tr/min, facultatif)</small></label><input type="number" id="g-rpm" inputmode="numeric" min="20" max="150" placeholder="ex. 70"></div>
+        <div class="g-velo" hidden><label for="g-km">Distance <small>(km, facultatif)</small></label><input type="number" id="g-km" inputmode="decimal" step="0.1" min="0" max="200"></div>
       </div>
       <p id="g-calc" class="note"></p>
       ${effortChips('g-effort')}
@@ -1155,12 +1160,12 @@ function renderGym() {
       <label for="g-note">Note <small>(facultatif)</small></label>
       <input type="text" id="g-note" maxlength="200" placeholder="ex. mode Activité lancé 1 h avant, légère faim à 20 min">
       <div class="note warn"><p>Avant de partir : resucrage dans le sac de sport, Pod hors de la ceinture ou de la bandoulière du sac, alarmes du capteur actives. Après : vigilance hypo jusqu’à 24–48 h, en particulier la nuit suivante.</p></div>
-      <button class="btn-primary btn-block" type="submit">Enregistrer la séance tapis</button>
+      <button class="btn-primary btn-block" type="submit">Enregistrer la séance</button>
     </form>
   </section>
   <section class="card">
-    <h2>Historique tapis</h2>
-    ${gym.length ? `<ul class="hist">${gym.map(g => `<li><div><strong>${fmtDate(g.day)}</strong> · ${g.duration} min · ${fmtNum(g.speed, 1)} km/h · ${fmtNum(g.incline, 1)} %<br><span class="muted">${fmtNum(g.speed * g.duration / 60, 2)} km · ≈ ${fmtNum(g.speed * g.duration / 60 * g.incline * 10)} m de dénivelé · ${effortTxt(g)}${isFinite(g.gBefore) && g.gBefore ? ' · avant ' + fmtG(g.gBefore) : ''}${isFinite(g.gAfter) && g.gAfter ? ' · après ' + fmtG(g.gAfter) : ''}${validG(g.gBefore) && validG(g.gAfter) ? ' (' + fmtDelta(g.gAfter - g.gBefore) + ')' : ''}${g.hr ? ' · FC ' + g.hr : ''}</span>${g.note ? `<br><span class="muted">${esc(g.note)}</span>` : ''}</div><button class="del btn-ghost" data-del="gym:${g.id}" aria-label="Supprimer">Suppr.</button></li>`).join('')}</ul>` : '<p class="muted">Aucune séance enregistrée pour l’instant.</p>'}
+    <h2>Historique salle</h2>
+    ${gym.length ? `<ul class="hist">${gym.map(g => `<li><div><strong>${fmtDate(g.day)}</strong> · ${g.machine === 'velo' ? 'Vélo · ' + g.duration + ' min' + (g.resistance ? ' · niveau ' + g.resistance : '') + (g.rpm ? ' · ' + g.rpm + ' tr/min' : '') : 'Tapis · ' + g.duration + ' min · ' + fmtNum(g.speed, 1) + ' km/h · ' + fmtNum(g.incline, 1) + ' %'}<br><span class="muted">${g.machine === 'velo' ? (g.km ? fmtNum(g.km, 1) + ' km · ' : '') : fmtNum(g.speed * g.duration / 60, 2) + ' km · ≈ ' + fmtNum(g.speed * g.duration / 60 * g.incline * 10) + ' m de dénivelé · '}${effortTxt(g)}${isFinite(g.gBefore) && g.gBefore ? ' · avant ' + fmtG(g.gBefore) : ''}${isFinite(g.gAfter) && g.gAfter ? ' · après ' + fmtG(g.gAfter) : ''}${validG(g.gBefore) && validG(g.gAfter) ? ' (' + fmtDelta(g.gAfter - g.gBefore) + ')' : ''}${g.hr ? ' · FC ' + g.hr : ''}</span>${g.note ? `<br><span class="muted">${esc(g.note)}</span>` : ''}</div><button class="del btn-ghost" data-del="gym:${g.id}" aria-label="Supprimer">Suppr.</button></li>`).join('')}</ul>` : '<p class="muted">Aucune séance enregistrée pour l’instant.</p>'}
   </section>
   <section class="card">
     <h2>Suivi rameur</h2>
@@ -1208,7 +1213,7 @@ function renderTracking() {
   const hist = [
     ...S.sessions.map(s => ({ t: s.date, html: `<strong>Séance ${esc(s.sessionId)}</strong> · ${fmtDur(s.durationSec || 0)}${s.completed ? '' : ' · arrêtée'}<br><span class="muted">${s.pre && s.pre.glucose ? 'avant ' + fmtG(s.pre.glucose) : ''}${s.post && s.post.glucose ? ' · après ' + fmtG(s.post.glucose) : ''}${s.pre && validG(s.pre.glucose) && s.post && validG(s.post.glucose) ? ' (' + fmtDelta(s.post.glucose - s.pre.glucose) + ')' : ''}${s.post && s.post.carbs ? ' · resucrage ' + s.post.carbs + ' g' : ''}${s.post && (s.post.effort || s.post.feel) ? ' · ' + effortTxt(s.post) : ''}${s.pre && s.pre.form ? ' · forme : ' + FORM_LABELS[s.pre.form].toLowerCase() : ''}${s.post && s.post.pain && s.post.pain.length ? ' · douleur : ' + esc(s.post.pain.join(', ')) : ''}${s.easierUsed && s.easierUsed.length ? ' · ' + s.easierUsed.length + ' variante(s) simple(s)' : ''}</span>${s.post && s.post.note ? `<br><span class="muted">${esc(s.post.note)}</span>` : ''}`, del: 'sessions:' + s.id })),
     ...(S.workouts || []).map(w => ({ t: new Date(w.end).toISOString(), html: `<strong>${WTYPES[w.type]} (montre)</strong> · ${fmtNum((w.end - w.start) / 60000)} min${w.distKm ? ' · ' + fmtNum(w.distKm, 1) + ' km' : ''}${w.kcal ? ' · ' + w.kcal + ' kcal' : ''}`, del: 'workouts:' + w.id })),
-    ...S.gym.map(g => ({ t: g.date, html: `<strong>Tapis</strong> · ${g.duration} min · ${fmtNum(g.speed, 1)} km/h · ${fmtNum(g.incline, 1)} %`, del: 'gym:' + g.id })),
+    ...S.gym.map(g => ({ t: g.date, html: g.machine === 'velo' ? `<strong>Vélo (salle)</strong> · ${g.duration} min${g.resistance ? ' · niveau ' + g.resistance : ''}` : `<strong>Tapis</strong> · ${g.duration} min · ${fmtNum(g.speed, 1)} km/h · ${fmtNum(g.incline, 1)} %`, del: 'gym:' + g.id })),
     ...S.rower.map(r => ({ t: r.date, html: `<strong>Rameur</strong> · ${fmtNum(r.duration, 1)} min${r.distance ? ' · ' + fmtNum(r.distance) + ' m' : ''}`, del: 'rower:' + r.id }))
   ].sort((a, b) => b.t.localeCompare(a.t)).slice(0, 30);
 
@@ -1440,17 +1445,24 @@ function bindGym(v) {
     $('#g-calc').innerHTML = isFinite(km) ? `Distance estimée : <strong>${fmtNum(km, 2)} km</strong> · dénivelé positif ≈ <strong>${fmtNum(km * inc * 10)} m</strong>` : '';
   };
   ['#g-dur', '#g-speed', '#g-inc'].forEach(s => $(s).addEventListener('input', calc)); calc();
+  const mach = () => {
+    const velo = $('#g-mach').value === 'velo';
+    v.querySelectorAll('.g-tapis').forEach(x => x.hidden = velo); v.querySelectorAll('.g-velo').forEach(x => x.hidden = !velo);
+    $('#g-speed').required = $('#g-inc').required = !velo; $('#g-calc').hidden = velo;
+  };
+  $('#g-mach').addEventListener('change', mach);
   $('#gym-form').addEventListener('submit', e => {
     e.preventDefault();
     const day = $('#g-day').value || dayKey();
     S.gym.push({
       id: uid(), day, date: new Date(parseDay(day).setHours(12)).toISOString(),
-      duration: num($('#g-dur').value), speed: num($('#g-speed').value), incline: num($('#g-inc').value),
+      duration: num($('#g-dur').value), machine: $('#g-mach').value,
+      ...($('#g-mach').value === 'velo' ? { resistance: num($('#g-res').value) || null, rpm: num($('#g-rpm').value) || null, km: num($('#g-km').value) || null } : { speed: num($('#g-speed').value), incline: num($('#g-inc').value) }),
       ...effortData(v, 'g'), gBefore: toMgdl($('#g-gb').value), gAfter: toMgdl($('#g-ga').value),
       meal: $('#g-meal').checked ? 'oui' : 'non', hr: num($('#g-hr').value) || null, carbs: num($('#g-carbs').value) || null, note: $('#g-note').value.trim()
     });
     if (day === dayKey()) S.gym[S.gym.length - 1].date = new Date().toISOString();
-    save(); toast('Séance tapis enregistrée. Pensez à la vigilance hypo cette nuit.'); route();
+    save(); toast('Séance enregistrée. Pensez à la vigilance hypo cette nuit.'); route();
   });
   const rcalc = () => {
     const d = num($('#r-dur').value), m = num($('#r-dist').value);
