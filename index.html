@@ -2993,15 +2993,18 @@ function voiceSync() {
     const first = !P.seg; P.seg = s;
     if (s.phase !== 'end') {
       P.i = s.i; P.set = s.set; P.phase = s.phase; P.dur = s.end - s.start; P.lastShown = null;
+      P.wait = s.phase === 'prep' && !!s.gate && !P.passed.has(s.start);
       if (!first && document.visibilityState === 'visible') vib(s.phase === 'work' ? 200 : [120, 80, 120]);
       renderPlayer();
     }
   }
   if (s.phase === 'end') return;
-  if (s.phase === 'prep' && s.gate && tt >= s.gate && !P.passed.has(s.start)) {
-    P.passed.add(s.start); P.wait = true;
-    setPaused(true); try { voiceEl.currentTime = s.gate; } catch (e) { /* ignore */ }
-    vib([80, 60, 80]); renderPlayer(); return;
+  if (P.wait) {
+    if (s.phase === 'prep' && s.gate && tt >= s.gate) {   // consignes dites : la voix attend « Je suis prêt »
+      setPaused(true); try { voiceEl.currentTime = s.gate; } catch (e) { /* ignore */ }
+      vib([80, 60, 80]); renderPlayer();
+    }
+    return;
   }
   const rem = Math.max(0, Math.ceil(s.end - tt));
   if (rem !== P.lastShown) {
@@ -3068,7 +3071,11 @@ function beginExercise(i) {
 function readyGo() {
   if (!P || !P.wait) return;
   P.wait = false;
-  if (P.voice) setPaused(false); else { if (P.paused) setPaused(false); startPhase('prep', 5); }
+  if (P.voice) {
+    const sg = P.seg;
+    if (sg && sg.gate) { P.passed.add(sg.start); if (voiceEl.currentTime < sg.gate) voiceEl.currentTime = sg.gate; }
+    if (P.paused) setPaused(false); else renderPlayer();
+  } else { if (P.paused) setPaused(false); startPhase('prep', 5); }
 }
 function beginWork() { const r = curEx(); beep(1046, .25); vib(200); startPhase('work', r.mode === 'time' ? r.duration : null); }
 function workDone() {
@@ -3105,7 +3112,7 @@ function tick() {
 const elapsedSec = () => Math.floor((Date.now() - P.startedAt - P.pausedTotal - (P.paused ? Date.now() - P.pausedAt : 0)) / 1000);
 function setPaused(flag) {
   if (!P || P.finished || P.paused === flag) return;
-  if (!flag) { P.sysPaused = false; if (P.wait && P.voice) P.wait = false; }
+  if (!flag) { P.sysPaused = false; if (P.wait && P.voice && P.seg && P.seg.gate && voiceEl.currentTime >= P.seg.gate - .05) { P.wait = false; P.passed.add(P.seg.start); } }
   if (flag) {
     P.paused = true; P.pausedAt = Date.now();
     if (P.voice) { if (voiceEl && !voiceEl.paused) voiceEl.pause(); } else if (P.endAt) P.remainMs = P.endAt - Date.now();
@@ -3177,7 +3184,7 @@ function renderPlayer() {
   if ($('#pl-ready')) $('#pl-ready').onclick = readyGo;
   if ($('#pl-kg-p')) { const step = d => { const cur = isFinite(P.loads[r.id]) ? P.loads[r.id] : 5 - d; P.loads[r.id] = Math.max(0, Math.round((cur + d) * 2) / 2); $('#pl-kg').textContent = fmtNum(P.loads[r.id], 1) + ' kg'; }; $('#pl-kg-p').onclick = () => step(2.5); $('#pl-kg-m').onclick = () => step(-2.5); }
   $('#pl-pocket').onclick = pocketOn;
-  $('#pl-skip').onclick = () => { if (P.wait) { P.wait = false; if (P.paused) setPaused(false); } if (P.voice) return voiceSkip(); if (P.phase === 'work' && curEx().mode === 'reps') workDone(); else phaseEnd(); };
+  $('#pl-skip').onclick = () => { if (P.wait) { P.wait = false; if (P.seg) P.passed.add(P.seg.start); if (P.paused) setPaused(false); } if (P.voice) return voiceSkip(); if (P.phase === 'work' && curEx().mode === 'reps') workDone(); else phaseEnd(); };
   $('#pl-prev').onclick = () => { if (P.voice) return voicePrev(); beginExercise(Math.max(0, P.phase === 'prep' || P.set === 1 ? P.i - 1 : P.i)); };
   if ($('#pl-done')) $('#pl-done').onclick = () => { if (P.paused) togglePause(); if (P.voice) voiceSkip(); else workDone(); };
   if ($('#pl-easy')) $('#pl-easy').onclick = () => {
