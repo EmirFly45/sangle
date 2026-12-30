@@ -3076,7 +3076,7 @@ function voicePrev() {
   if (!P || !P.voice || !P.plan) return;
   const target = Math.max(0, P.phase === 'prep' || P.set === 1 ? P.i - 1 : P.i);
   const s = P.plan.segs.find(g => g.i === target && g.phase === 'prep');
-  if (s) { P.passed.delete(s.start); voiceEl.currentTime = s.start + .01; voiceSync(); } else voiceGoto(target, 1, 'prep');
+  if (s) { P.passed.delete(s.start); voiceEl.currentTime = s.start + .01; P.seg = null; voiceSync(); if (P.paused && !voiceAtGate()) setPaused(false); } else voiceGoto(target, 1, 'prep');
 }
 const phaseRem = () => P.voice
   ? (P.seg ? Math.max(0, Math.ceil(P.seg.end - (voiceEl ? voiceEl.currentTime : 0))) : null)
@@ -3178,6 +3178,18 @@ function setPaused(flag) {
   if (!P.voice || P.plan) renderPlayer();
 }
 function togglePause() { if (P) setPaused(!P.paused); }
+// pendant les explications : pause / reprise de la voix, ou réécoute des consignes
+const voiceAtGate = () => !!(P && P.voice && P.seg && P.seg.gate && voiceEl && voiceEl.currentTime >= P.seg.gate - .05);
+function voiceCoachBtn() {
+  if (!P || !P.voice || !P.wait || !P.plan) return '';
+  if (voiceAtGate()) return '<button id="pl-vpause">🔁 Réécouter</button>';
+  return P.paused ? '<button id="pl-vpause" class="btn-primary">▶ Reprendre la voix</button>' : '<button id="pl-vpause">⏸ Pause voix</button>';
+}
+function voiceCoachTap() {
+  if (!P || !P.voice || !P.wait) return;
+  if (voiceAtGate()) { try { voiceEl.currentTime = P.seg.start + .01; } catch (e) { /* ignore */ } if (P.paused) setPaused(false); else renderPlayer(); return; }
+  setPaused(!P.paused);
+}
 function minimizePlayer() {
   if (!P || P.finished) return;
   if (!P.paused) setPaused(true);
@@ -3200,7 +3212,7 @@ function renderPlayer() {
   let phaseLabel, center;
   if (P.phase === 'prep' && P.wait) {
     phaseLabel = '<span class="phase prep">Prends ton temps</span>';
-    center = `<p style="text-align:center;margin:.6em 0">Regarde l’animation et lis les consignes. Mets-toi en place.<br><strong>Le minuteur attend ton signal.</strong></p><button class="btn-primary btn-block" id="pl-ready" style="min-height:68px;font-size:1.25rem">▶ Je suis prêt</button><p class="muted" style="text-align:center;font-size:.88rem;margin:.4em 0 0">Ensuite : ${P.voice ? '3, 2, 1, puis bip de départ' : 'petit compte à rebours de 5 secondes'}.</p>`;
+    center = `<p style="text-align:center;margin:.6em 0">Regarde l’animation et lis les consignes. Mets-toi en place.<br><strong>Le minuteur attend ton signal.</strong>${P.voice ? (P.paused && !voiceAtGate() ? '<br><span class="muted">⏸ Voix en pause.</span>' : '') : ''}</p><button class="btn-primary btn-block" id="pl-ready" style="min-height:68px;font-size:1.25rem">▶ Je suis prêt</button><p class="muted" style="text-align:center;font-size:.88rem;margin:.4em 0 0">Ensuite : ${P.voice ? '3, 2, 1, puis bip de départ' : 'petit compte à rebours de 5 secondes'}.</p>`;
   } else if (P.phase === 'prep') {
     phaseLabel = '<span class="phase prep">Préparez-vous</span>';
     center = `<div class="big-timer" id="pl-timer">${mmss(rem)}</div><p style="text-align:center">Mettez-vous en place. ${P.voice ? 'Écoutez les consignes ; le départ est annoncé par un bip.' : r.mode === 'time' ? 'Le minuteur démarre ensuite automatiquement.' : 'Vous validerez chaque série vous-même.'}</p>`;
@@ -3228,7 +3240,7 @@ function renderPlayer() {
     ${P.paused && !P.wait ? '<div class="note warn"><p><strong>En pause.</strong> Prenez le temps qu’il faut (glycémie, eau, souffle).</p></div>' : ''}
     <div class="controls">
       <button id="pl-prev" aria-label="Exercice précédent">⏮ Préc.</button>
-      ${P.wait ? '' : `<button id="pl-pause" class="${P.paused ? 'btn-primary' : ''}">${P.paused ? '▶ Reprendre' : '⏸ Pause'}</button>`}
+      ${P.wait ? voiceCoachBtn() : `<button id="pl-pause" class="${P.paused ? 'btn-primary' : ''}">${P.paused ? '▶ Reprendre' : '⏸ Pause'}</button>`}
       <button id="pl-skip" aria-label="Passer cette étape">Passer ⏭</button>
     </div>
     <div class="cue-box">
@@ -3247,6 +3259,7 @@ function renderPlayer() {
     </div>
   `);
   if ($('#pl-pause')) $('#pl-pause').onclick = togglePause;
+  if ($('#pl-vpause')) $('#pl-vpause').onclick = voiceCoachTap;
   $('#pl-home').onclick = minimizePlayer;
   if ($('#pl-ready')) $('#pl-ready').onclick = readyGo;
   if ($('#pl-kg-p')) { const step = d => { const cur = isFinite(P.loads[r.id]) ? P.loads[r.id] : 5 - d; P.loads[r.id] = Math.max(0, Math.round((cur + d) * 2) / 2); $('#pl-kg').textContent = fmtNum(P.loads[r.id], 1) + ' kg'; }; $('#pl-kg-p').onclick = () => step(2.5); $('#pl-kg-m').onclick = () => step(-2.5); }
