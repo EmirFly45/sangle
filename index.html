@@ -207,12 +207,15 @@ h1.hello{font-size:1.7rem;margin:.1em 0 .5em}
 .hero .meta{opacity:.92}
 .hero .go{display:flex;width:100%;margin-top:14px;background:#fff;color:#0d6e5f;border:0;font-weight:800;font-size:1.08rem;min-height:54px;border-radius:14px;justify-content:center;align-items:center;text-decoration:none}
 .hero.rest .go{color:#3d4b59}
+.hero.done{background:var(--surface);color:var(--text);border:2.5px solid var(--accent);box-shadow:none}.hero.done h2{color:var(--accent)}.hero.done .lab{color:var(--accent);opacity:1}.hero.done .sub{color:var(--muted)}.hero.done .act{--c:var(--accent);background:var(--accent-soft)}
+.hero.pause{background:linear-gradient(140deg,#c96f12,#e08a2c);box-shadow:0 6px 18px rgba(201,111,18,.25)}.hero.pause .go{color:#9a520b}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin:12px 0 0;font-size:.82rem;color:var(--muted)}.legend span{display:inline-flex;align-items:center;gap:5px}.legend i{width:14px;height:14px;border-radius:5px;display:inline-block;box-sizing:border-box}
 .hero .act{--c:#fff;background:rgba(255,255,255,.2)}
 .hero .sub{display:flex;width:100%;justify-content:center;align-items:center;margin-top:6px;color:#fff;background:transparent;border:0;min-height:40px;text-decoration:underline;font-size:.95rem}
 .wstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .wstrip .d{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.72rem;color:var(--muted);font-weight:700}
 .wstrip .act{width:36px;height:36px;border-radius:12px}.wstrip .act svg{width:19px;height:19px}
-.wstrip .d.done .act{outline:2.5px solid var(--accent);outline-offset:1px}
+.wstrip .d.todo .act{--c:#fff;background:var(--accent)}.wstrip .d.done .act{--c:var(--accent);background:#fff;outline:2.5px solid var(--accent);outline-offset:-2.5px}.wstrip .d.rest .act{--c:#7a8a9b;background:#e4e8ec}.wstrip .d.pause .act{--c:#fff;background:#e08a2c}.wstrip .d.miss .act{--c:#9aa5b1;background:#f0f2f4}
 .wstrip .d.now{color:var(--text)}.wstrip .d.now .act{box-shadow:0 0 0 2.5px var(--text)}
 .goalrow{display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit}
 .legal-line{font-size:.78rem;color:var(--muted);text-align:center;margin:4px 8px 0}
@@ -236,7 +239,7 @@ button.d{background:transparent;border:0;padding:4px 0;min-height:0;border-radiu
 .anim .eqf{fill:#c9d2da}.anim .eqa{fill:#fff;stroke:#0d8a76;stroke-width:3}.anim .eqt{fill:none;stroke:#56636f;stroke-width:2.5}
 .anim .tor{fill:#e6ecf1;stroke:#24313d;stroke-width:2.5;stroke-linejoin:round}.anim .sp{stroke:#9aa7b3;stroke-width:1.2;stroke-dasharray:2 2}.anim .gd{stroke:#d08a2c;stroke-width:1.2;stroke-dasharray:3 2}.anim .tx{font:700 9px system-ui,sans-serif;fill:#b06d12}.anim .gz{stroke:#d08a2c;stroke-width:1.3}.anim .lp{font:600 7.5px system-ui,sans-serif;fill:#56636f}.anim .tz{font:800 9px system-ui,sans-serif;fill:#b06d12}.anim .tz.ok{fill:#0d8a76}.anim .ar line,.anim .ar polyline{fill:none;stroke:#0d8a76;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .anim .cb{stroke:#d08a2c;stroke-width:1.5;stroke-dasharray:3 2}.anim .br{fill:rgba(13,138,118,.25);stroke:#0d8a76;stroke-width:1.5}
-.dl .x{flex:1}.tag.todo{background:var(--accent-soft);color:var(--accent);border-color:transparent;font-weight:700}.dl .ok{color:var(--accent);font-weight:900;font-size:1.1rem}.dl li.now{font-weight:800}
+.dl .x{flex:1}.tag.pause{background:#fbe9d5;color:#9a520b;border-color:transparent;font-weight:700}.tag.todo{background:var(--accent-soft);color:var(--accent);border-color:transparent;font-weight:700}.dl .ok{color:var(--accent);font-weight:900;font-size:1.1rem}.dl li.now{font-weight:800}
 .mini{min-height:36px;padding:4px 12px;border-radius:10px;font-size:.9rem;background:var(--accent);color:#fff;border:0;font-weight:700}
 button.mini:disabled{background:var(--surface2);color:var(--muted)}
 .mini-p{min-height:38px;padding:4px 14px;border-radius:99px;background:var(--accent-soft);color:var(--accent);border:0;font-weight:800}
@@ -1223,7 +1226,7 @@ function addActStep() {
     save(); closeModal(); W = null; toast('C’est noté 👍'); route();
   };
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-addact]'); if (b) openAddAct(b.dataset.addact); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-addact]'); if (b) openAddAct(b.dataset.addact); if (e.target.closest('[data-resume]')) resumePlayer(); });
 document.addEventListener('click', e => {
   const c = e.target.closest('.wk .col'); if (!c) return;
   $$('.wk .col').forEach(x => x.classList.toggle('sel', x.dataset.wk === c.dataset.wk));
@@ -1730,8 +1733,25 @@ function renderHome() {
   const lastS = S.sessions[S.sessions.length - 1];
   const pain = lastS && lastS.post && lastS.post.pain && lastS.post.pain.length ? `<div class="note"><p>Gêne la dernière fois (${esc(lastS.post.pain.join(', '))}) : pense au bouton <strong>« Variante plus simple »</strong> pendant la séance.</p></div>` : '';
   const lab = `${DAY_LONG[di].toUpperCase()}${done ? ' · ✓ FAIT' : ''}`;
+  const dp = dayProgress();
+  const fin = !!(t.code && t.code !== 'PERSO' && dp.frac >= 1);
+  const paused = !!(P && !P.finished && P.min && P.sessId === t.code);
   let hero;
-  if (t.code && t.code !== 'PERSO') {
+  if (paused) {
+    hero = `<section class="hero pause">
+      <div class="row between" style="flex-wrap:nowrap"><span class="lab">SÉANCE DU JOUR · ⏸ EN PAUSE</span>${actIcon(t.icon)}</div>
+      <h2>${esc(t.title)}</h2>
+      <div class="meta">Tu t’es arrêté à l’exercice ${P.i + 1} sur ${P.items.length} : ${esc(curEx().name)}</div>
+      <button class="go" data-resume="1">▶ Reprendre où j’en étais</button>
+    </section>`;
+  } else if (fin) {
+    hero = `<section class="hero done">
+      <div class="row between" style="flex-wrap:nowrap"><span class="lab">${DAY_LONG[di].toUpperCase()} · ✓ FAIT</span>${actIcon(t.icon)}</div>
+      <h2>✅ Bravo, c’est fait !</h2>
+      <div class="meta">${esc(t.title)} : terminé pour aujourd’hui. Repose-toi et bois un peu d’eau.</div>
+      ${t.code === 'CARDIO' ? `<button class="sub" data-live="velo" data-min="${t.min}">↻ Refaire du vélo (en bonus)</button>` : `<button class="sub" data-start="${t.code}">↻ Refaire la séance (en bonus)</button>`}
+    </section>`;
+  } else if (t.code && t.code !== 'PERSO') {
     hero = `<section class="hero">
       <div class="row between" style="flex-wrap:nowrap"><span class="lab">SÉANCE DU JOUR · ${lab}</span>${actIcon(t.icon)}</div>
       <h2>${esc(t.title)}</h2>
@@ -1755,10 +1775,9 @@ function renderHome() {
   const todayActs = allActivities().filter(r => !r.watch && dayKey(new Date(r.date)) === today).sort((a, b) => a.date.localeCompare(b.date));
   const isSess = t.code && t.code !== 'PERSO' && t.code !== 'CARDIO';
   const sessToday = S.sessions.filter(x => dayKey(new Date(x.date)) === today && x.sessionId === t.code);
-  const planLine = isSess ? `<li>${actIcon(t.icon, 'sm')}<span class="x">${esc(t.title)} <small class="muted">· prévu</small></span>${sessToday.some(x => x.completed) ? '<span class="ok" aria-label="fait">✓</span>' : sessToday.length ? '<span class="tag">commencée</span>' : '<span class="tag todo">à faire</span>'}</li>` : '';
+  const planLine = isSess ? `<li>${actIcon(t.icon, 'sm')}<span class="x">${esc(t.title)} <small class="muted">· ${sessToday.some(x => x.completed) ? 'fait' : 'prévu'}</small></span>${sessToday.some(x => x.completed) ? '<span class="ok" aria-label="fait">✓</span>' : paused ? '<span class="tag pause">en pause</span>' : sessToday.length ? '<span class="tag">commencée</span>' : '<span class="tag todo">à faire</span>'}</li>` : '';
   const doneLines = todayActs.filter(r => !(isSess && r.kind === 'S' + t.code)).map(r => `<li>${actIcon(kindIcon(r.kind), 'sm')}<span class="x">${esc(cleanLab(r))} <small class="muted">· ${fmtNum(r.min)} min</small></span><span class="ok" aria-label="fait">✓</span></li>`).join('');
-  const dp = dayProgress();
-  const dayCard = `<section class="card"><div class="row" style="flex-wrap:nowrap;gap:14px;margin-bottom:6px">${ringSVG(dp.frac, dp.label, 64)}<div><h2 style="margin:0">Ma journée</h2><div class="muted" style="font-size:.92rem">${esc(dp.sub)}</div></div></div>${badgeAsk() ? '<button class="btn-ghost" id="badge-on" style="width:100%;margin:4px 0 6px">🔴 Voir ce qui reste sur l’icône de l’app</button>' : ''}${planLine || doneLines ? `<ul class="dl">${planLine}${doneLines}</ul>` : '<p class="muted" style="margin:.3em 0 0">Rien de prévu ni de noté aujourd’hui.</p>'}</section>`;
+  const dayCard = `<section class="card"><div class="row" style="flex-wrap:nowrap;gap:14px;margin-bottom:6px">${ringSVG(dp.frac, dp.label, 64)}<div><h2 style="margin:0">Ma journée</h2><div class="muted" style="font-size:.92rem">${esc(dp.sub)}</div></div></div>${badgeAsk() && dp.frac < 1 ? '<button class="btn-ghost" id="badge-on" style="width:100%;margin:4px 0 6px">🔴 Voir ce qui reste sur l’icône de l’app</button>' : ''}${planLine || doneLines ? `<ul class="dl">${planLine}${doneLines}</ul>` : '<p class="muted" style="margin:.3em 0 0">Rien de prévu ni de noté aujourd’hui.</p>'}</section>`;
   // reste de la semaine
   const need = Math.max(0, target - nWeek);
   const upcoming = plan.map((p, i) => ({ p, i })).filter(o => o.i > di && o.p.code && o.p.code !== 'PERSO' && !active.has(dayKey(days[o.i])));
@@ -1767,7 +1786,7 @@ function renderHome() {
   const behind = need - todayLeft - upcoming.length;
   const weekLeft = need === 0 ? '<p style="margin:.7em 0 0">🎉 <strong>Objectif de la semaine atteint !</strong> Le reste est du bonus.</p>'
     : `<p style="margin:.8em 0 .2em">Reste <strong>${need} séance${need > 1 ? 's' : ''}</strong> cette semaine${todayLeft ? ', dont celle d’aujourd’hui' : ''} :</p>${nextList ? `<ul class="dl">${nextList}</ul>` : ''}${behind > 0 ? `<p class="muted" style="margin:.3em 0 0;font-size:.9rem">+ ${behind} à rattraper un jour de repos, si tu veux.</p>` : ''}`;
-  const strip = days.map((d, i) => `<button type="button" class="d ${active.has(dayKey(d)) ? 'done' : ''} ${i === di ? 'now' : ''}" data-dk="${dayKey(d)}" data-code="${plan[i].code || ''}" aria-label="${DAY_LONG[i]} : ${esc(plan[i].title)}${active.has(dayKey(d)) ? ', fait' : ''}">${actIcon(plan[i].icon)}${DAY_SHORT[i][0]}</button>`).join('');
+  const strip = days.map((d, i) => `<button type="button" class="d ${active.has(dayKey(d)) ? 'done' : !plan[i].code || plan[i].code === 'PERSO' ? 'rest' : i < di ? 'miss' : i === di && P && !P.finished && P.min && P.sessId === plan[i].code ? 'pause' : 'todo'} ${i === di ? 'now' : ''}" data-dk="${dayKey(d)}" data-code="${plan[i].code || ''}" aria-label="${DAY_LONG[i]} : ${esc(plan[i].title)}${active.has(dayKey(d)) ? ', fait' : ''}">${actIcon(plan[i].icon)}${DAY_SHORT[i][0]}</button>`).join('');
   const frac = Math.min(1, (wk - 1 + Math.min(nWeek, target) / target) / 8);
   return `
   <h1 class="hello">Bonjour 👋</h1>
@@ -1776,6 +1795,7 @@ function renderHome() {
   <section class="card">
     <div class="row between"><h2 style="margin:0">Cette semaine</h2><span class="muted">${nWeek} / ${target}</span></div>
     <div class="wstrip" style="margin-top:12px">${strip}</div>
+    <p class="legend"><span><i style="background:var(--accent)"></i>à faire</span><span><i style="background:#fff;border:2px solid var(--accent)"></i>fait ✓</span><span><i style="background:#e08a2c"></i>en pause</span><span><i style="background:#7a8a9b"></i>repos</span><span><i style="background:#f0f2f4;border:1.5px solid #c9d2da"></i>pas fait</span></p>
     ${weekLeft}
   </section>
   <a class="card goalrow" href="#programme">${ringSVG(frac, wk + '/8')}<div style="flex:1"><div style="font-weight:800">${w > 8 ? 'Programme terminé 🎉' : 'Objectif : sangle solide'}</div><div class="muted">Semaine ${wk} sur 8 · ${ph.name}</div></div><span class="muted" style="font-size:1.5rem">›</span></a>
@@ -2488,7 +2508,8 @@ function route() {
   const [h, sub] = (location.hash || '#accueil').slice(1).split('/');
   const tab = TABS[h] ? h : 'accueil';
   $$('.tabbar a').forEach(a => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  $('#view').innerHTML = pausedBanner() + TABS[tab]();
+  const home = TABS[tab]();
+  $('#view').innerHTML = (home.includes('data-resume') ? '' : pausedBanner()) + home;
   bindView(tab);
   if ($('#pb-resume')) $('#pb-resume').onclick = resumePlayer;
   if ($('#pb-stop')) $('#pb-stop').onclick = () => { if (confirm('Arrêter la séance ? Ce que tu as fait est enregistré.')) { P.min = false; finishPlayer(false, 'arrêt volontaire'); } };
