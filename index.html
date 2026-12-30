@@ -173,6 +173,7 @@ th{color:var(--muted);font-weight:600}
 #pocket{position:fixed;inset:0;z-index:50;background:#000;color:#333;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:.95rem;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #pocket[hidden]{display:none}
 #pocket.hold{color:#777}
+.steps{margin:.2em 0 0;padding-left:1.3em} .steps li{margin:.35em 0}
 .player-top{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:.9rem}
 .progress{height:6px;background:var(--surface2);border-radius:99px;overflow:hidden;margin:8px 0 14px}
 .progress div{height:100%;background:var(--accent);transition:width .3s}
@@ -702,6 +703,28 @@ function itemSeconds(r) {
   return r.sets * work + (r.sets - 1) * (r.rest || 0) + PREP_SEC;
 }
 const sessionSeconds = s => s.items.reduce((a, it) => a + itemSeconds(resolveItem(it)), 0);
+// durée affichée : effort + repos + environ 20 s d'explications par exercice
+const sessMin = s => Math.round((sessionSeconds(s) + s.items.length * 20) / 60);
+// où se fait chaque exercice, et quoi préparer
+const PLACE = {
+  'Rameur': { short: 'Rameur', where: 'Au rameur', need: 'Le rameur' },
+  'Barre de traction': { short: 'Barre', where: 'À la barre de traction', need: 'La barre de traction' },
+  'Roue abdominale': { short: 'Roue', where: 'Au sol avec la roue', need: 'La roue abdominale + un coussin pour les genoux' },
+  'Au sol': { short: 'Tapis', where: 'Au sol, sur un tapis', need: 'Un tapis de sol (ou une serviette épaisse)' },
+  'Station à câbles': { short: 'Câbles', where: 'À la station à câbles', need: 'La station à câbles' },
+  'Espalier': { short: 'Espalier', where: 'À l’espalier', need: 'L’espalier' },
+  'Vélo ou tapis': { short: 'Vélo ou tapis', where: 'Au vélo ou au tapis', need: 'Le vélo ou le tapis de course' }
+};
+const placeOf = r => (PLACE[EX[r.id || r.ex].equip] || { where: EX[r.id || r.ex].equip }).where;
+function sessStations(s) {   // étapes successives : lieu + minutes
+  const out = [];
+  s.items.forEach(it => {
+    const r = resolveItem(it), w = placeOf(r), sec = itemSeconds(r) + 20;
+    const last = out[out.length - 1];
+    if (last && last.where === w) { last.sec += sec; last.n++; } else out.push({ where: w, short: (PLACE[EX[it.ex].equip] || { short: w }).short, sec, n: 1, equip: EX[it.ex].equip });
+  });
+  return out;
+}
 
 /* ---------- Voix : textes prononcés (la même liste sert à générer les fichiers voice/*.mp3) ---------- */
 const REP_TEMPO = 4; // secondes par répétition quand la voix compte
@@ -1245,7 +1268,7 @@ function renderSessions() {
   <p class="muted">8 à 12 minutes, 5 jours par semaine. Le bouton « Variante plus simple » est mémorisé pour chaque exercice : utilisez-le dès qu’une douleur lombaire ou à l’épaule apparaît.</p>
   ${HOME_SESS.map(s => `
     <section class="card">
-      <div class="row between"><div class="row" style="flex-wrap:nowrap">${actIcon(SESS_ICON[s.id])}<h2 style="margin:0">${esc(s.name)}</h2></div><span class="muted">≈ ${Math.round(sessionSeconds(s) / 60)} min</span></div>
+      <div class="row between"><div class="row" style="flex-wrap:nowrap">${actIcon(SESS_ICON[s.id])}<h2 style="margin:0">${esc(s.name)}</h2></div><span class="muted">≈ ${sessMin(s)} min</span></div>
       <p class="muted">${esc(s.focus)}</p>
       ${s.items.map(it => exerciseBlock(it, s.id)).join('')}
       <button class="btn-primary btn-block" data-start="${s.id}" style="margin-top:8px">Démarrer la séance ${s.id}</button>
@@ -1318,7 +1341,7 @@ function renderGym() {
   </section>
   <section class="card" id="muscu">
     ${(s => `<div class="row" style="flex-wrap:nowrap">${actIcon('force')}<h2 style="margin:0">Musculation : station à câbles</h2></div>
-      <p class="muted">${esc(s.focus)} Environ ${Math.round(sessionSeconds(s) / 60)} min, guidée à la voix comme à la maison. Commencez toujours léger : la technique d’abord, la charge ensuite.</p>
+      <p class="muted">${esc(s.focus)} Environ ${sessMin(s)} min, guidée à la voix comme à la maison. Commencez toujours léger : la technique d’abord, la charge ensuite.</p>
       ${s.items.map(it => exerciseBlock(it, s.id)).join('')}
       <button class="btn-primary btn-block" data-start="M" style="margin-top:8px">Démarrer la musculation (checklist glycémie d’abord)</button>`)(sessById('M'))}
   </section>
@@ -1583,7 +1606,7 @@ function dayPlan(code, ph) {
   if (code === 'PERSO') return { code, icon: 'marche', title: 'Repos ou activité perso', sub: 'facultatif' };
   if (code === 'CARDIO') return { code, icon: 'velo', title: 'Salle : vélo ou tapis', sub: ph.cardio + ' min', min: ph.cardio, place: 'salle' };
   const s = sessById(code);
-  return { code, icon: SESS_ICON[code], title: code === 'M' ? 'Salle : musculation' : shortName(s), sub: Math.round(sessionSeconds(s) / 60) + ' min', place: s.gym ? 'salle' : 'maison', n: s.items.length };
+  return { code, icon: SESS_ICON[code], title: code === 'M' ? 'Salle : musculation' : shortName(s), sub: sessMin(s) + ' min', place: s.gym ? 'salle' : 'maison', n: s.items.length };
 }
 function weekMonday(wi) { const d = parseDay(progStartKey()); d.setDate(d.getDate() + (wi - 1) * 7); return d; }
 function dayAction(p, cls = 'go') {
@@ -1647,6 +1670,7 @@ function renderHome() {
       <div class="row between" style="flex-wrap:nowrap"><span class="lab">SÉANCE DU JOUR · ${lab}</span>${actIcon(t.icon)}</div>
       <h2>${esc(t.title)}</h2>
       <div class="meta">${t.sub}${t.place ? ' · ' + t.place : ''}${t.n ? ' · ' + t.n + ' exercices' : ''}</div>
+      ${t.n ? `<div class="meta" style="margin-top:2px">📍 ${sessStations(sessById(t.code)).map(x => esc(x.short)).join(' → ')}</div><button class="sub" data-dk="${today}" data-code="${t.code}" style="margin-top:2px">Voir le détail de la séance ›</button>` : ''}
       ${dayAction(t)}
       <a class="sub" href="#activites">À la salle aujourd’hui ? C’est un bonus ＋</a>
     </section>`;
@@ -1935,7 +1959,7 @@ function openDay(dk, code) {
   const title = d.toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' });
   let body = '';
   if (p.code && p.code !== 'PERSO' && p.code !== 'CARDIO') {
-    const s = sessById(p.code), tot = Math.round(sessionSeconds(s) / 60);
+    const s = sessById(p.code), tot = sessMin(s);
     body = `<div class="row" style="flex-wrap:nowrap;margin-top:8px">${actIcon(p.icon)}<div><strong>${esc(shortName(s))}</strong><div class="muted">${tot} min en tout · ${p.place}</div></div></div>
       <ul class="dl" style="margin-top:10px">${s.items.map(it => { const r = resolveItem(it); return `<li>${actIcon(exIcon(it.ex), 'sm')}<span class="x">${esc(r.name)}<br><small class="muted">${esc(prescription(r))}${r.isEasy ? ' · variante simple' : ''}</small></span><span class="tag">${Math.max(1, Math.round(itemSeconds(r) / 60))} min</span></li>`; }).join('')}</ul>
       <p class="muted" style="font-size:.88rem;margin:.4em 0 0">🔊 Guidée à la voix · ${esc(s.focus)}</p>
@@ -2379,8 +2403,10 @@ function route() {
   const [h, sub] = (location.hash || '#accueil').slice(1).split('/');
   const tab = TABS[h] ? h : 'accueil';
   $$('.tabbar a').forEach(a => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  $('#view').innerHTML = TABS[tab]();
+  $('#view').innerHTML = pausedBanner() + TABS[tab]();
   bindView(tab);
+  if ($('#pb-resume')) $('#pb-resume').onclick = resumePlayer;
+  if ($('#pb-stop')) $('#pb-stop').onclick = () => { if (confirm('Arrêter la séance ? Ce que tu as fait est enregistré.')) { P.min = false; finishPlayer(false, 'arrêt volontaire'); } };
   updateBadge();
   const bo = $('#badge-on');
   if (bo) bo.addEventListener('click', () => Notification.requestPermission().then(p => { if (p === 'granted') toast('C’est fait : le chiffre rouge sur l’icône = exercices qui restent aujourd’hui.'); route(); }));
@@ -2413,7 +2439,7 @@ const chipVals = (root, name) => $$(`.chips[data-group="${name}"] .chip[aria-pre
 function bindView(tab) {
   const v = $('#view');
   bindChips(v);
-  $$('[data-start]', v).forEach(b => b.addEventListener('click', () => openChecklist(b.dataset.start)));
+  $$('[data-start]', v).forEach(b => b.addEventListener('click', () => openPreview(b.dataset.start)));
   $$('[data-easy]', v).forEach(b => b.addEventListener('click', () => {
     const id = b.dataset.easy;
     S.settings.easier[id] = !S.settings.easier[id]; save();
@@ -2693,11 +2719,38 @@ function showOverlay(html) {
 }
 function hideOverlay() { const o = $('#overlay'); o.hidden = true; o.innerHTML = ''; document.body.style.overflow = ''; }
 
+function openPreview(sessId) {
+  if (P && !P.finished && P.min) { toast('Une séance est déjà en pause : on la reprend.'); return resumePlayer(); }
+  const s = sessById(sessId), st = sessStations(s);
+  const needs = [...new Set(st.map(x => (PLACE[x.equip] || { need: x.equip }).need))];
+  if (s.items.some(it => it.ex === 'demi_traction' || (it.ex === 'suspension_active' && S.settings.easier.suspension_active))) needs.push('Une chaise solide (pour poser les pieds)');
+  showOverlay(`
+    <div class="row between" style="flex-wrap:nowrap"><h1 style="margin:0">${esc(shortName(s))}</h1><button class="btn-ghost" id="pv-x" aria-label="Fermer">✕</button></div>
+    <p class="muted" style="margin:.2em 0 0">Séance ${s.id} · ${s.items.length} exercices · ${s.gym ? 'à la salle' : 'à la maison'}</p>
+    <section class="hero" style="margin-top:12px"><span class="lab">DURÉE</span><h2 style="margin:.1em 0">⏱ Environ ${sessMin(s)} min</h2><div class="meta">+ 1 min pour la checklist sécurité. Le minuteur attend toujours ton « Je suis prêt ».</div></section>
+    <section class="card"><h2 style="margin:0 0 6px">📍 Où tu vas faire quoi</h2>
+      <ol class="steps">${st.map(x => `<li><strong>${esc(x.where)}</strong> <span class="muted">· ${x.n} exercice${x.n > 1 ? 's' : ''} · ≈ ${Math.max(1, Math.round(x.sec / 60))} min</span></li>`).join('')}</ol>
+      ${st.length > 2 ? '<p class="muted" style="font-size:.9rem;margin:.4em 0 0">💡 Pose ton tapis près du rameur et de la barre : tu bougeras moins.</p>' : ''}
+    </section>
+    <section class="card"><h2 style="margin:0 0 6px">🧰 À préparer avant</h2>
+      <ul class="cues">${needs.map(n => `<li>${esc(n)}</li>`).join('')}<li>Ton resucrage et ta bouteille d’eau</li><li>Ton téléphone posé où tu le vois (ou écouteurs pour la voix)</li></ul>
+    </section>
+    <section class="card"><h2 style="margin:0 0 6px">📝 Les exercices, dans l’ordre</h2>
+      <ul class="dl">${s.items.map((it, k) => { const r = resolveItem(it); return `<li>${actIcon(exIcon(it.ex), 'sm')}<span class="x">${k + 1}. ${esc(r.name)}<br><small class="muted">${esc(prescription(r))}${r.isEasy ? ' · variante simple' : ''}</small></span><span class="tag">${Math.max(1, Math.round((itemSeconds(r) + 20) / 60))} min</span></li>`; }).join('')}</ul>
+    </section>
+    <button class="btn-primary btn-block" id="pv-go" style="min-height:56px">Je suis installé · checklist sécurité →</button>
+    <button class="btn-ghost btn-block" id="pv-later" style="margin-top:8px">Plus tard</button>
+  `);
+  $('#pv-x').onclick = hideOverlay; $('#pv-later').onclick = hideOverlay;
+  $('#pv-go').onclick = () => openChecklist(sessId);
+}
+
 function openChecklist(sessId) {
+  if (P && !P.finished && P.min) return resumePlayer();
   const s = sessById(sessId);
   showOverlay(`
     <div class="row between"><h1 style="margin:0">Checklist avant la séance</h1><button class="btn-ghost" id="ck-cancel" aria-label="Fermer">✕</button></div>
-    <p class="muted">${esc(s.name)} · environ ${Math.round(sessionSeconds(s) / 60)} min. Checklist non médicale : elle vous aide à appliquer le plan défini avec votre équipe.</p>
+    <p class="muted">${esc(s.name)} · environ ${sessMin(s)} min. Checklist non médicale : elle vous aide à appliquer le plan défini avec votre équipe.</p>
     <section class="card">
       <label for="ck-g">Glycémie de départ <small>(capteur ou glycémie capillaire)</small></label>
       <div class="input-unit"><input type="number" id="ck-g" inputmode="decimal" step="${gStep()}" min="0" placeholder="${S.settings.unit === 'mmol' ? 'ex. 7,8' : 'ex. 140'}" required><span>${unitLabel()}</span></div>
@@ -2792,7 +2845,7 @@ function beep(freq = 880, dur = 0.12, vol = 0.25) {
 const vib = p => { if (S.settings.vibrate && navigator.vibrate) navigator.vibrate(p); };
 async function lockScreen() { try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { wakeLock = null; } }
 function unlockScreen() { try { wakeLock && wakeLock.release(); } catch (e) { } wakeLock = null; }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P && !P.finished) { lockScreen(); if (P.voice) { P.seg = null; tick(); } } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P && !P.finished && !P.min) { lockScreen(); if (P.voice) { P.seg = null; tick(); } } });
 
 /* ---------- Écran noir « poche » : écran allumé (la musique et la voix continuent), touches bloquées ---------- */
 function pocketOn() {
@@ -3071,6 +3124,7 @@ function beginExercise(i) {
 function readyGo() {
   if (!P || !P.wait) return;
   P.wait = false;
+  if (!P.go) { P.go = true; P.startedAt = Date.now(); P.pausedTotal = 0; if (P.paused) P.pausedAt = Date.now(); }   // le chrono de séance part au 1er « Je suis prêt »
   if (P.voice) {
     const sg = P.seg;
     if (sg && sg.gate) { P.passed.add(sg.start); if (voiceEl.currentTime < sg.gate) voiceEl.currentTime = sg.gate; }
@@ -3096,7 +3150,7 @@ function tick() {
     try { const pr = voiceEl.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* ignore */ }
   }
   if (!P || P.paused || P.finished) return;
-  const el = $('#pl-elapsed'); if (el) el.textContent = mmss(elapsedSec());
+  const el = $('#pl-elapsed'); if (el && P.go) el.textContent = mmss(elapsedSec());
   if (P.voice) return voiceSync();
   if (!P.endAt) return;
   const remMs = P.endAt - Date.now();
@@ -3124,7 +3178,19 @@ function setPaused(flag) {
   if (!P.voice || P.plan) renderPlayer();
 }
 function togglePause() { if (P) setPaused(!P.paused); }
+function minimizePlayer() {
+  if (!P || P.finished) return;
+  if (!P.paused) setPaused(true);
+  P.min = true; unlockScreen(); hideOverlay(); route();
+}
+function resumePlayer() { if (!P || P.finished) return; P.min = false; lockScreen(); renderPlayer(); }
+function pausedBanner() {
+  if (!P || P.finished || !P.min) return '';
+  return `<section class="card" style="border:2px solid var(--accent)"><div class="row between" style="flex-wrap:nowrap"><div><strong>⏸ Séance ${esc(P.sessId)} en pause</strong><div class="muted" style="font-size:.9rem">Exercice ${P.i + 1} / ${P.items.length} · ${esc(curEx().name)}</div></div></div>
+    <div class="row" style="margin-top:10px;flex-wrap:nowrap"><button class="btn-primary" id="pb-resume" style="flex:2">▶ Reprendre</button><button class="btn-danger" id="pb-stop" style="flex:1">Arrêter</button></div></section>`;
+}
 function renderPlayer() {
+  if (P && P.min) return;
   const r = curEx();
   const total = P.items.length;
   const overall = ((P.i + (P.set - 1) / r.sets) / total) * 100;
@@ -3148,10 +3214,10 @@ function renderPlayer() {
     center = `<div class="big-timer" id="pl-timer">${mmss(rem)}</div><p style="text-align:center">Prochaine : série ${P.set + 1} / ${r.sets}. Respirez, secouez les bras, relâchez.</p>`;
   }
   showOverlay(`
-    <div class="player-top"><span>Séance ${esc(P.sessId)} · exercice ${P.i + 1} / ${total}</span><span>⏱ <span id="pl-elapsed">${mmss(elapsedSec())}</span></span></div>
+    <div class="player-top"><button class="btn-ghost" id="pl-home" style="padding:6px 10px;min-height:0">⌂ Accueil</button><span>Séance ${esc(P.sessId)} · exercice ${P.i + 1} / ${total}</span><span>⏱ <span id="pl-elapsed">${P.go ? mmss(elapsedSec()) : '0:00'}</span></span></div>
     <div class="progress"><div style="width:${overall}%"></div></div>
     <div class="row between" style="align-items:flex-start">
-      <div class="row" style="flex-wrap:nowrap;align-items:flex-start">${actIcon(exIcon(r.id), 'lg')}<div>${phaseLabel}<h2 style="margin:.2em 0 0">${esc(r.name)}</h2><div class="muted">${esc(prescription(r))}</div></div></div>
+      <div class="row" style="flex-wrap:nowrap;align-items:flex-start">${actIcon(exIcon(r.id), 'lg')}<div>${phaseLabel}<h2 style="margin:.2em 0 0">${esc(r.name)}</h2><div class="muted">${esc(prescription(r))}</div><div class="muted" style="font-size:.88rem">📍 ${esc(placeOf(r))}</div></div></div>
       ${hasEasy ? `<button class="btn-easy" id="pl-easy" aria-pressed="${r.isEasy}">${r.isEasy ? '✓ Variante simple' : 'Variante plus simple'}</button>` : ''}
     </div>
     ${animBox(r.id, r.isEasy, true)}
@@ -3181,10 +3247,11 @@ function renderPlayer() {
     </div>
   `);
   if ($('#pl-pause')) $('#pl-pause').onclick = togglePause;
+  $('#pl-home').onclick = minimizePlayer;
   if ($('#pl-ready')) $('#pl-ready').onclick = readyGo;
   if ($('#pl-kg-p')) { const step = d => { const cur = isFinite(P.loads[r.id]) ? P.loads[r.id] : 5 - d; P.loads[r.id] = Math.max(0, Math.round((cur + d) * 2) / 2); $('#pl-kg').textContent = fmtNum(P.loads[r.id], 1) + ' kg'; }; $('#pl-kg-p').onclick = () => step(2.5); $('#pl-kg-m').onclick = () => step(-2.5); }
   $('#pl-pocket').onclick = pocketOn;
-  $('#pl-skip').onclick = () => { if (P.wait) { P.wait = false; if (P.seg) P.passed.add(P.seg.start); if (P.paused) setPaused(false); } if (P.voice) return voiceSkip(); if (P.phase === 'work' && curEx().mode === 'reps') workDone(); else phaseEnd(); };
+  $('#pl-skip').onclick = () => { if (P.wait) { P.wait = false; if (!P.go) { P.go = true; P.startedAt = Date.now(); P.pausedTotal = 0; if (P.paused) P.pausedAt = Date.now(); } if (P.seg) P.passed.add(P.seg.start); if (P.paused) setPaused(false); } if (P.voice) return voiceSkip(); if (P.phase === 'work' && curEx().mode === 'reps') workDone(); else phaseEnd(); };
   $('#pl-prev').onclick = () => { if (P.voice) return voicePrev(); beginExercise(Math.max(0, P.phase === 'prep' || P.set === 1 ? P.i - 1 : P.i)); };
   if ($('#pl-done')) $('#pl-done').onclick = () => { if (P.paused) togglePause(); if (P.voice) voiceSkip(); else workDone(); };
   if ($('#pl-easy')) $('#pl-easy').onclick = () => {
