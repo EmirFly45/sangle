@@ -1599,6 +1599,33 @@ function ringSVG(frac, label, size = 64) {
     <text x="32" y="37" text-anchor="middle" font-size="15" font-weight="800" fill="var(--text)">${esc(label)}</text></svg>`;
 }
 
+/* ---------- Progression du jour (anneau + pastille sur l'icône) ---------- */
+function dayProgress() {
+  const today = dayKey(), w = progWeek(), wk = Math.max(1, Math.min(w, 8)), ph = phaseOf(wk);
+  const t = dayPlan(ph.plan[dow()], ph);
+  const acts = allActivities().filter(r => !r.watch && dayKey(new Date(r.date)) === today);
+  if (t.code && t.code !== 'PERSO' && t.code !== 'CARDIO') {
+    const s0 = sessById(t.code), n = s0 ? s0.items.length : 1;
+    const done = S.sessions.filter(x => dayKey(new Date(x.date)) === today && x.sessionId === t.code)
+      .reduce((m, x) => Math.max(m, x.completed ? n : (x.exercisesDone || 0)), 0);
+    const left = Math.max(0, n - done);
+    return { frac: done / n, label: Math.round(done / n * 100) + '%', sub: left ? `${done} / ${n} exercices faits · reste ${left}` : 'Séance du jour terminée 🎉', left };
+  }
+  if (t.code === 'CARDIO') {
+    const min = acts.filter(r => /VELO|TAPIS|RAMEUR/.test(r.kind)).reduce((a, r) => a + r.min, 0);
+    const f = Math.min(1, min / (t.min || 1));
+    return { frac: f, label: Math.round(f * 100) + '%', sub: f >= 1 ? 'Cardio du jour terminé 🎉' : `${Math.round(min)} / ${t.min} min de cardio`, left: f >= 1 ? 0 : 1 };
+  }
+  return acts.length ? { frac: 1, label: '✓', sub: 'Jour de repos · bonus fait 👍', left: 0 } : { frac: 0, label: 'Repos', sub: 'Jour de repos : rien à faire', left: 0 };
+}
+function updateBadge() {
+  if (!('setAppBadge' in navigator)) return;
+  try { const n = dayProgress().left; (n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } catch (e) {}
+}
+function badgeAsk() {
+  return 'setAppBadge' in navigator && 'Notification' in window && Notification.permission === 'default';
+}
+
 /* ========================= AUJOURD'HUI ========================= */
 function renderHome() {
   const active = activeDaySet(), days = weekDays(), today = dayKey();
@@ -1640,7 +1667,8 @@ function renderHome() {
   const sessToday = S.sessions.filter(x => dayKey(new Date(x.date)) === today && x.sessionId === t.code);
   const planLine = isSess ? `<li>${actIcon(t.icon, 'sm')}<span class="x">${esc(t.title)} <small class="muted">· prévu</small></span>${sessToday.some(x => x.completed) ? '<span class="ok" aria-label="fait">✓</span>' : sessToday.length ? '<span class="tag">commencée</span>' : '<span class="tag todo">à faire</span>'}</li>` : '';
   const doneLines = todayActs.filter(r => !(isSess && r.kind === 'S' + t.code)).map(r => `<li>${actIcon(kindIcon(r.kind), 'sm')}<span class="x">${esc(cleanLab(r))} <small class="muted">· ${fmtNum(r.min)} min</small></span><span class="ok" aria-label="fait">✓</span></li>`).join('');
-  const dayCard = `<section class="card"><h2 style="margin:0 0 4px">Ma journée</h2>${planLine || doneLines ? `<ul class="dl">${planLine}${doneLines}</ul>` : '<p class="muted" style="margin:.3em 0 0">Rien de prévu ni de noté aujourd’hui.</p>'}</section>`;
+  const dp = dayProgress();
+  const dayCard = `<section class="card"><div class="row" style="flex-wrap:nowrap;gap:14px;margin-bottom:6px">${ringSVG(dp.frac, dp.label, 64)}<div><h2 style="margin:0">Ma journée</h2><div class="muted" style="font-size:.92rem">${esc(dp.sub)}</div></div></div>${badgeAsk() ? '<button class="btn-ghost" id="badge-on" style="width:100%;margin:4px 0 6px">🔴 Voir ce qui reste sur l’icône de l’app</button>' : ''}${planLine || doneLines ? `<ul class="dl">${planLine}${doneLines}</ul>` : '<p class="muted" style="margin:.3em 0 0">Rien de prévu ni de noté aujourd’hui.</p>'}</section>`;
   // reste de la semaine
   const need = Math.max(0, target - nWeek);
   const upcoming = plan.map((p, i) => ({ p, i })).filter(o => o.i > di && o.p.code && o.p.code !== 'PERSO' && !active.has(dayKey(days[o.i])));
@@ -2353,10 +2381,14 @@ function route() {
   $$('.tabbar a').forEach(a => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   $('#view').innerHTML = TABS[tab]();
   bindView(tab);
+  updateBadge();
+  const bo = $('#badge-on');
+  if (bo) bo.addEventListener('click', () => Notification.requestPermission().then(p => { if (p === 'granted') toast('C’est fait : le chiffre rouge sur l’icône = exercices qui restent aujourd’hui.'); route(); }));
   const el = sub && document.getElementById(sub);
   if (el) setTimeout(() => el.scrollIntoView({ block: 'start' }), 0); else window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', route);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') updateBadge(); });
 
 /* ========================= Liaison des vues ========================= */
 function bindChips(root = document) {
