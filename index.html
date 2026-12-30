@@ -241,6 +241,7 @@ button.d{background:transparent;border:0;padding:4px 0;min-height:0;border-radiu
 button.mini:disabled{background:var(--surface2);color:var(--muted)}
 .mini-p{min-height:38px;padding:4px 14px;border-radius:99px;background:var(--accent-soft);color:var(--accent);border:0;font-weight:800}
 h3.sec{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 2px 8px}
+.aw-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}.aw-big{min-height:62px;font-size:1.08rem;font-weight:800;border-radius:14px}.aw-big[aria-pressed="true"]{background:var(--accent);color:#fff}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .tiles.t4{grid-template-columns:repeat(4,1fr)}
 .tile{flex-direction:column;gap:6px;min-height:92px;padding:10px 4px;border-radius:16px;background:var(--surface);border:0;box-shadow:0 1px 3px rgba(20,30,45,.08);font-weight:700;font-size:.84rem;text-align:center;line-height:1.2}
@@ -1000,7 +1001,7 @@ function allActivities() {
   });
   S.gym.forEach(g => add({ ref: 'gym:' + g.id, checks: g.checks, kind: g.machine === 'velo' ? 'VELO' : 'TAPIS', label: g.machine === 'velo' ? 'Vélo (salle)' : 'Tapis incliné (salle)', date: g.date, min: g.duration || 1, effort: effortOf(g), form: g.form || null }, g.gBefore, g.gAfter, g.carbs, g.meal === 'oui', win.get(g.id)));
   S.rower.forEach(r => add({ ref: 'rower:' + r.id, checks: r.checks, kind: 'RAMEUR', label: 'Rameur (sortie libre)', date: r.date, min: r.duration || 1, effort: effortOf(r), form: r.form || null }, r.gBefore, r.gAfter, r.carbs, r.meal === 'oui', win.get(r.id)));
-  (S.perso || []).forEach(p => add({ ref: 'perso:' + p.id, checks: p.checks, kind: 'P-' + p.type, label: PTYPES[p.type] || 'Activité', date: p.date, min: p.duration || 1, effort: effortOf(p), form: null }, p.gBefore, p.gAfter, p.carbs, p.meal === 'oui', win.get(p.id)));
+  (S.perso || []).forEach(p => add({ ref: 'perso:' + p.id, checks: p.checks, kind: 'P-' + p.type, label: (p.type === 'autre' && p.name) || PTYPES[p.type] || 'Activité', date: p.date, min: p.duration || 1, effort: effortOf(p), form: null }, p.gBefore, p.gAfter, p.carbs, p.meal === 'oui', win.get(p.id)));
   free.forEach(w => add({ ref: 'workouts:' + w.id, kind: 'W-' + w.type, label: WTYPES[w.type] + ' (montre)', date: new Date(w.end).toISOString(), min: Math.max(1, (w.end - w.start) / 60000), effort: null, form: null, watch: true, distKm: w.distKm }, null, null, false, false, [w.start, w.end]));
   return out;
 }
@@ -1160,6 +1161,69 @@ function renderEffortForm() {
     <p class="muted" style="font-size:.85rem;margin-top:10px">Les mesures avec resucrage, ou avec repas/bolus dans les 2 h, sont exclues des chiffres de glycémie. Médianes : une valeur extrême ne fausse pas le résultat.</p>
   </section>`;
 }
+/* ---------- Ajouter une activité déjà faite : une question par écran ---------- */
+let W = null;
+const ADD_OUT = ['p-marche', 'p-velo', 'p-course', 'p-nage', 'p-jardin', 'p-autre'], ADD_GYM = ['velo', 'tapis', 'rameur'];
+const ADD_NAME = { 'p-marche': 'Marche', 'p-velo': 'Vélo dehors', 'p-course': 'Course', 'p-nage': 'Natation', 'p-jardin': 'Jardin', 'p-autre': 'Autre chose', velo: 'Vélo (salle)', tapis: 'Tapis (salle)', rameur: 'Rameur' };
+const durLabel = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + z2(m % 60) : '');
+const EFF_NAME = { 3: '😌 Facile', 6: '🙂 Moyen', 8: '😤 Dur' };
+function openAddAct(k) { W = { step: k && LIVE[k] ? 2 : 1, k: k && LIVE[k] ? k : null, dur: null, eff: null, name: '', when: 'today' }; addActStep(); }
+function addActStep() {
+  const head = (n, title) => `<div class="row between" style="flex-wrap:nowrap;align-items:flex-start"><div><div class="muted" style="font-size:.85rem">Question ${n} sur 4</div><h2 style="margin:.1em 0 0">${title}</h2></div><button class="btn-ghost" id="aw-x" aria-label="Fermer">✕</button></div>`;
+  const back = '<button class="btn-ghost" id="aw-back" style="margin-top:12px">‹ Retour</button>';
+  const L0 = W.k ? LIVE[W.k] : null;
+  const what = W.k === 'p-autre' && W.name ? W.name : ADD_NAME[W.k];
+  const chosen = L0 ? `<div class="row" style="flex-wrap:nowrap;margin:10px 0 6px">${actIcon(L0.icon)}<strong>${esc(what)}${W.dur ? ' · ' + durLabel(W.dur) : ''}${W.eff ? ' · ' + EFF_NAME[W.eff] : ''}</strong></div>` : '';
+  let h;
+  if (W.step === 1) {
+    const tl = k => `<button type="button" class="tile" data-k="${k}">${actIcon(LIVE[k].icon, 'lg')}${ADD_NAME[k]}</button>`;
+    h = head(1, 'Qu’est-ce que tu as fait ?') + `<h3 class="sec">Dehors ou à la maison</h3><div class="tiles">${ADD_OUT.map(tl).join('')}</div><h3 class="sec">À la salle</h3><div class="tiles">${ADD_GYM.map(tl).join('')}</div>`;
+  } else if (W.step === 2) {
+    h = head(2, 'Combien de temps ?') + chosen
+      + (W.k === 'p-autre' ? `<label for="aw-name">C’était quoi ?</label><input type="text" id="aw-name" maxlength="60" placeholder="ex. foot avec les enfants" value="${esc(W.name)}">` : '')
+      + `<div class="aw-grid">${[15, 30, 45, 60, 90, 120].map(m => `<button type="button" class="aw-big" data-dur="${m}">${durLabel(m)}</button>`).join('')}</div>
+      <label for="aw-dur">Autre durée, en minutes</label><div class="row" style="flex-wrap:nowrap"><input type="number" id="aw-dur" inputmode="numeric" min="1" max="600" placeholder="ex. 20" style="flex:1"><button class="btn-primary" id="aw-dur-ok">OK</button></div>` + back;
+  } else if (W.step === 3) {
+    h = head(3, 'C’était comment ?') + chosen + `<div style="display:grid;gap:10px;margin-top:6px">${[[3, 'je pouvais parler sans problème'], [6, 'je respirais plus fort'], [8, 'j’étais essoufflé']].map(([v, s]) => `<button type="button" class="aw-big" data-eff="${v}" style="text-align:left;padding:10px 16px">${EFF_NAME[v]}<br><small class="muted" style="font-weight:500">${s}</small></button>`).join('')}</div>` + back;
+  } else {
+    const now = new Date();
+    const dist = W.k === 'rameur' ? '<label for="a-dist">Distance en mètres <small class="muted">(si tu la connais)</small></label><input type="number" id="a-dist" inputmode="numeric" min="0">'
+      : W.k === 'tapis' ? '' : '<label for="a-km">Distance en km <small class="muted">(si tu la connais)</small></label><input type="number" id="a-km" inputmode="decimal" step="0.1" min="0" placeholder="ex. 5">';
+    h = head(4, 'C’était quand ?') + chosen
+      + `<div class="aw-grid" style="grid-template-columns:1fr 1fr"><button type="button" class="aw-big" data-when="today" aria-pressed="${W.when === 'today'}">Aujourd’hui</button><button type="button" class="aw-big" data-when="yday" aria-pressed="${W.when === 'yday'}">Hier</button></div>
+      <label for="aw-time">Fini vers</label><input type="time" id="aw-time" value="${z2(now.getHours())}:${z2(now.getMinutes())}">
+      <p class="muted" style="margin:.9em 0 0;font-size:.9rem">Facultatif, tu peux laisser vide :</p>
+      ${dist}<label for="aw-note">Une note</label><input type="text" id="aw-note" maxlength="200" placeholder="ex. balade en forêt">
+      <details style="margin-top:8px"><summary>🩸 Glycémie avant / après</summary><div class="grid2"><div><label for="a-gb">Avant <small>(${unitLabel()})</small></label><input type="number" id="a-gb" inputmode="decimal" step="${gStep()}"></div><div><label for="a-ga">Après <small>(${unitLabel()})</small></label><input type="number" id="a-ga" inputmode="decimal" step="${gStep()}"></div><div><label for="a-carbs">Resucrage <small>(g)</small></label><input type="number" id="a-carbs" inputmode="numeric" min="0"></div></div><p class="muted" style="font-size:.85rem">Avec l’import Dexcom, l’app lit la courbe toute seule.</p></details>
+      <button class="btn-primary btn-block" id="aw-save" style="margin-top:14px;min-height:60px;font-size:1.15rem">✓ Enregistrer</button>` + back;
+  }
+  openModal(h);
+  const m = $('#modal .sheet');
+  $('#aw-x').onclick = () => { closeModal(); W = null; };
+  if ($('#aw-back')) $('#aw-back').onclick = () => { W.step--; addActStep(); };
+  $$('[data-k]', m).forEach(b => b.onclick = () => { W.k = b.dataset.k; W.step = 2; addActStep(); });
+  const durGo = d => {
+    if (W.k === 'p-autre') { W.name = $('#aw-name').value.trim(); if (!W.name) { toast('Écris d’abord ce que tu as fait.'); $('#aw-name').focus(); return; } }
+    if (!(d > 0)) { toast('Choisis une durée.'); return; }
+    W.dur = Math.round(d); W.step = 3; addActStep();
+  };
+  $$('[data-dur]', m).forEach(b => b.onclick = () => durGo(+b.dataset.dur));
+  if ($('#aw-dur-ok')) $('#aw-dur-ok').onclick = () => durGo(num($('#aw-dur').value));
+  $$('[data-eff]', m).forEach(b => b.onclick = () => { W.eff = +b.dataset.eff; W.step = 4; addActStep(); });
+  $$('[data-when]', m).forEach(b => b.onclick = () => { W.when = b.dataset.when; $$('[data-when]', m).forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+  if ($('#aw-save')) $('#aw-save').onclick = () => {
+    const d = new Date(); if (W.when === 'yday') d.setDate(d.getDate() - 1);
+    const day = dayKey(d), tm = $('#aw-time').value, end = parseDay(day);
+    if (tm) { const [hh, mi] = tm.split(':').map(Number); end.setHours(hh, mi, 0, 0); } else end.setHours(12, 0, 0, 0);
+    if (end.getTime() > Date.now() + 60000) { toast('Cette heure n’est pas encore passée.'); return; }
+    const base = { id: uid(), day, date: end.toISOString(), start: tm ? end.getTime() - W.dur * 60000 : null, duration: W.dur, effort: W.eff, feel: feelFromEffort(W.eff),
+      gBefore: toMgdl($('#a-gb').value), gAfter: toMgdl($('#a-ga').value), carbs: num($('#a-carbs').value) || null, meal: null, note: $('#aw-note').value.trim() };
+    if (W.k === 'p-autre') base.name = W.name;
+    saveActivity(LIVE[W.k], base, m);
+    save(); closeModal(); W = null; toast('C’est noté 👍'); route();
+  };
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-addact]'); if (b) openAddAct(b.dataset.addact); });
 document.addEventListener('click', e => {
   const c = e.target.closest('.wk .col'); if (!c) return;
   $$('.wk .col').forEach(x => x.classList.toggle('sel', x.dataset.wk === c.dataset.wk));
@@ -1708,6 +1772,7 @@ function renderHome() {
   return `
   <h1 class="hello">Bonjour 👋</h1>
   ${vigil}${hero}${pain}${dayCard}
+  <button class="btn-block" data-addact="" style="min-height:56px;font-size:1.05rem;margin-bottom:14px">＋ J’ai fait une activité <span class="muted" style="font-weight:500">(marche, vélo…)</span></button>
   <section class="card">
     <div class="row between"><h2 style="margin:0">Cette semaine</h2><span class="muted">${nWeek} / ${target}</span></div>
     <div class="wstrip" style="margin-top:12px">${strip}</div>
@@ -2069,6 +2134,10 @@ function renderActivities() {
   const now = new Date();
   const recent = allActivities().filter(r => !r.watch).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
   return `<h1>Mes activités</h1>
+  <button class="btn-primary btn-block" data-addact="" style="min-height:64px;font-size:1.15rem">＋ J’ai fait une activité</button>
+  <p class="muted" style="text-align:center;margin:.4em 0 1em;font-size:.9rem">Pour noter ce que tu as déjà fait : marche, vélo, natation…</p>
+  <h2 style="margin:.6em 0 .1em">⏱ Ou lance le chrono pendant l’activité</h2>
+  <p class="muted" style="margin:0 0 .4em;font-size:.9rem">1. Choisis l’activité. 2. Appuie sur « Lancer le chrono ».</p>
   <h3 class="sec">À la salle</h3>
   <div class="tiles t4">${tile('velo', 'Vélo')}${tile('tapis', 'Tapis')}${tile('rameur', 'Rameur')}<button type="button" class="tile" data-muscu="1">${actIcon('force', 'lg')}Muscu</button></div>
   <h3 class="sec">De mon côté</h3>
@@ -2076,37 +2145,12 @@ function renderActivities() {
   <section class="card" style="margin-top:14px" id="act-form">
     <div class="row" style="flex-wrap:nowrap">${actIcon(L0.icon)}<h2 style="margin:0">${esc(L0.label)}</h2></div>
     <button class="btn-primary btn-block" style="margin-top:12px;min-height:56px;font-size:1.1rem" data-live="${actSel}">▶ Lancer le chrono</button>
-    <p class="muted" style="text-align:center;margin:.7em 0 .2em;font-size:.9rem">Déjà fait ? Note-le ici :</p>
-    <label>Durée</label>
-    <div class="chips" data-group="a-dur">${[15, 30, 45, 60].map(m => `<button type="button" class="chip" data-val="${m}" aria-pressed="${m === 30}">${m < 60 ? m + ' min' : '1 h'}</button>`).join('')}<input type="number" id="a-dur" inputmode="numeric" min="1" max="600" placeholder="autre" aria-label="Autre durée en minutes" style="width:92px;min-height:42px;padding:6px 10px"></div>
-    <label>Effort</label>
-    <div class="chips" data-group="a-eff"><button type="button" class="chip" data-val="3" aria-pressed="false">😌 Facile</button><button type="button" class="chip" data-val="6" aria-pressed="true">🙂 Moyen</button><button type="button" class="chip" data-val="8" aria-pressed="false">😤 Dur</button></div>
-    <div class="grid2"><div><label for="a-day">Jour</label><input type="date" id="a-day" value="${dayKey()}"></div><div><label for="a-time">Fini à</label><input type="time" id="a-time" value="${z2(now.getHours())}:${z2(now.getMinutes())}"></div></div>
-    <details style="margin-top:8px"><summary>🩸 Glycémie avant / après</summary>
-      <div class="grid2"><div><label for="a-gb">Avant <small>(${unitLabel()})</small></label><input type="number" id="a-gb" inputmode="decimal" step="${gStep()}"></div><div><label for="a-ga">Après <small>(${unitLabel()})</small></label><input type="number" id="a-ga" inputmode="decimal" step="${gStep()}"></div><div><label for="a-carbs">Resucrage <small>(g)</small></label><input type="number" id="a-carbs" inputmode="numeric" min="0" max="200"></div><div><label class="check" style="margin-top:30px"><input type="checkbox" id="a-meal"> <span>Repas/bolus &lt; 2 h</span></label></div></div>
-      <p class="muted" style="font-size:.85rem">Vide ? Avec l’import Dexcom, l’app lit la courbe toute seule.</p>
-    </details>
-    <details><summary>Plus de détails</summary>${det}<label for="a-note">Note</label><input type="text" id="a-note" maxlength="200"></details>
-    <button class="btn-block" id="a-add" style="margin-top:12px">＋ Ajouter</button>
   </section>
   <section class="card"><h2>Récemment</h2>${recent.length ? `<ul class="hist">${recent.map(r => `<li>${actIcon(kindIcon(r.kind), 'sm')}<div><strong>${esc(r.label)}</strong><br><span class="muted">${fmtDateTime(r.date)} · ${fmtNum(r.min)} min</span></div>${isFinite(r.delta) ? `<span class="dchip">${fmtSigned(r.delta)}</span>` : ''}${r.ref ? `<button class="del btn-ghost" data-del="${r.ref}" aria-label="Supprimer">×</button>` : ''}</li>`).join('')}</ul>` : '<p class="muted">Rien encore. Choisis une activité ci-dessus.</p>'}</section>`;
 }
 function bindActivities(v) {
   $$('[data-act]', v).forEach(b => b.addEventListener('click', () => { actSel = b.dataset.act; const y = window.scrollY; route(); window.scrollTo(0, y); }));
   const m = $('[data-muscu]', v); if (m) m.addEventListener('click', () => openChecklist('M'));
-  $('#a-dur', v).addEventListener('input', () => $$('.chips[data-group="a-dur"] .chip', v).forEach(c => c.setAttribute('aria-pressed', 'false')));
-  $('#a-add', v).addEventListener('click', () => {
-    const L0 = LIVE[actSel];
-    const dur = num($('#a-dur').value) || +chipVal(v, 'a-dur');
-    if (!(dur > 0)) { toast('Choisis une durée.'); return; }
-    const day = $('#a-day').value || dayKey(), tm = $('#a-time').value;
-    const end = parseDay(day);
-    if (tm) { const [h, mi] = tm.split(':').map(Number); end.setHours(h, mi, 0, 0); } else end.setHours(12, 0, 0, 0);
-    const e = +chipVal(v, 'a-eff') || null;
-    saveActivity(L0, { id: uid(), day, date: end.toISOString(), start: tm ? end.getTime() - dur * 60000 : null, duration: dur, effort: e, feel: e ? feelFromEffort(e) : null,
-      gBefore: toMgdl($('#a-gb').value), gAfter: toMgdl($('#a-ga').value), carbs: num($('#a-carbs').value) || null, meal: $('#a-meal').checked ? 'oui' : 'non', note: $('#a-note').value.trim() }, v);
-    save(); toast('Activité ajoutée 👍'); route();
-  });
 }
 function saveActivity(L0, base, v) {
   const val = id => { const el = v && $(id, v); return el ? num(el.value) : NaN; };
